@@ -51,6 +51,7 @@ class FakeNode {
   click(){ for(const fn of this.listeners.get('click') || []) fn({target:this}); }
 }
 (async () => {
+  for(const reduced of [true,false]){
   const body = new FakeNode('body');
   const htmlNode = new FakeNode('html');
   const document = {
@@ -58,7 +59,7 @@ class FakeNode {
     addEventListener(){}, querySelectorAll(){ return []; },
     createElement(tag){ return new FakeNode(tag); },
   };
-  const window = { matchMedia(){ return {matches:true}; } };
+  const window = { matchMedia(){ return {matches:reduced}; } };
   const ctx = {window, document, requestAnimationFrame(fn){ fn(); }, clearTimeout, setTimeout, console};
   vm.runInNewContext(js,ctx,{filename:'modal-system.js'});
   assert.ok(window.KinotekaDialog);
@@ -69,6 +70,7 @@ class FakeNode {
   const layer=body.children[0];
   const actions=layer.children[0].children[2];
   actions.children[0].click();
+  assert(layer.classList.contains('closing'));
   assert.equal(await first,false);
   assert.equal(body.children.length,0,'closed dialogs must be removed from the DOM');
   const next=window.KinotekaDialog.confirm('Другое действие');
@@ -76,5 +78,35 @@ class FakeNode {
   body.children[0].children[0].children[2].children[1].click();
   assert.equal(await next,true);
   assert.equal(body.children.length,0);
+
+  const modalLayer=new FakeNode(),dialog=new FakeNode();
+  dialog.querySelector=()=>null;
+  const modal=window.KinotekaModal.bind('test',modalLayer,dialog);
+  modal.open();modal.close();
+  assert(modalLayer.classList.contains('closing'));
+  modal.open();modal.close({immediate:true});
+  assert(!modal.isOpen());
+  const durations=[];
+  const row=new FakeNode();
+  row.querySelector=()=>null;
+  row.getBoundingClientRect=()=>({top:10,left:10,width:100,height:20});
+  const wrap=new FakeNode();
+  wrap.querySelectorAll=()=>[];
+  wrap.getBoundingClientRect=row.getBoundingClientRect;
+  document.createElement=()=>({style:{},appendChild(){},animate(_,opts){
+    durations.push(opts.duration);return {finished:Promise.resolve()};
+  }});
+  Object.assign(ctx,{tableWrap:wrap,tbody:{contains:n=>n===row}});
+  vm.runInNewContext(games.slice(games.indexOf('function triggerRowShine('),games.indexOf('\n}',games.indexOf('function triggerRowShine('))+2)+';triggerRowShine(row);',{...ctx,row});
+  assert.deepEqual(durations,[1450,1450]);
+  let nextFrame;
+  Object.assign(window,{scrollY:200,scrollTo:opts=>{window.scrollY=opts.top},addEventListener(){}});
+  Object.assign(ctx,{performance:{now:()=>0},requestAnimationFrame(fn){nextFrame=fn;return 1},cancelAnimationFrame(){nextFrame=null}});
+  vm.runInNewContext(games.slice(games.indexOf('let pageScrollFrame='),games.indexOf('pagination.addEventListener("click"')),ctx);
+  ctx.scrollPageTo(0);nextFrame(130);assert.equal(window.scrollY,25);
+  nextFrame(260);assert.equal(window.scrollY,0);
+  ctx.scrollPageTo(150);ctx.stopPageScroll();assert.equal(nextFrame,null);
+  console.log('HF70 PASS: modal, row shine and pagination, reduced='+reduced);
+  }
   console.log('PASS HF45: permanent dialog geometry, duplicate-safe confirmation, dismissal/reuse, empty-filter explanation');
 })().catch(err => {console.error(err); process.exitCode=1;});

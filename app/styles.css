@@ -1,10 +1,8 @@
 /* Global: scrolling remains enabled, but no visible scrollbar is rendered anywhere. */
 *,*::before,*::after{scrollbar-width:none;-ms-overflow-style:none}
 *::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}
-/* Keep the native window hidden until the STATIC splash and titlebar are ready.
-   After native reveal, hide only the uninitialized library, not the splash itself.
-   Do not animate/paint 1122 cards during the splash first paint. */
-html.app-loading body > :not(#kinotekaCustomTitlebar):not(#kinotekaStartupSplash){visibility:hidden!important}
+/* HF64: hide uninitialized controls until the first complete render. */
+html.app-loading body > :not(#kinotekaCustomTitlebar):not(#kinotekaStartupError){visibility:hidden!important}
 :root{--bg:#020203;--panel:#14121a;--panel2:#1b1822;--text:#f3eef8;--muted:#9d96a8;--accent:#a855f7;--accent2:#c084fc;--border:#2a2532;--like:#FF5FB8;--progress:#A970FF;--normal:#AFA9BD;--dislike:#FF5F6D;--planned:#5B8CFF;--favorite:#FFC94D;--total:#67E8F9}
 *{box-sizing:border-box}
 html{background:var(--bg);scroll-behavior:auto;scrollbar-width:none;-ms-overflow-style:none}
@@ -98,7 +96,6 @@ tr.favorite-row td:nth-child(2){color:var(--favorite)}
 @media(max-width:1000px){.quick-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.topline{align-items:flex-start}}
 @media(max-width:560px){.trash-item{align-items:stretch;flex-direction:column}.trash-actions{justify-content:stretch}.trash-actions button{flex:1}.quick-stats{grid-template-columns:1fr}.toolbar{grid-template-columns:1fr}.toolbar .search-wrap{grid-column:auto}.data-actions button{font-size:11px;padding:7px 9px}}
 
-@media(prefers-reduced-motion:reduce){h1,h1::before,h1::after{display:none!important}}
 /* v33.89: строка заголовков таблицы удалена */
 
 /* --- extracted inline style block --- */
@@ -1104,10 +1101,7 @@ body.modal-open{
   75%{transform:rotate(12deg) scale(1.06)}
   100%{transform:rotate(0deg) scale(1)}
 }
-@media(prefers-reduced-motion:reduce){
-  .toolbar .resetFilters:active:not(:disabled),
-  .toolbar .resetFilters:active:not(:disabled) > span{animation:none!important}
-}
+
 
 
 
@@ -1169,10 +1163,7 @@ body.modal-open{
   align-items:center!important;
   justify-content:center!important;
 }
-@media(prefers-reduced-motion:reduce){
-  .toolbar .resetFilters.reset-press:not(:disabled),
-  .toolbar .resetFilters.reset-press:not(:disabled) > span{animation:none!important}
-}
+
 
 
 /* v1.8.18 — final interaction cleanup.
@@ -1510,10 +1501,7 @@ body.modal-open{
   52%{transform:scale(1.08)}
   100%{transform:scale(1)}
 }
-@media(prefers-reduced-motion:reduce){
-  .toolbar .resetFilters.reset-press:not(:disabled),
-  .toolbar .resetFilters.reset-press:not(:disabled) > span{animation:none!important}
-}
+
 
 /* v1.8.28 — final interaction cleanup: reset runs once, Add mirrors Trash. */
 /* Never let the native mouse :active state start or replay the reset animation. */
@@ -1607,10 +1595,7 @@ body.modal-open{
   82%{transform:rotate(2deg) scale(1.02)}
   100%{transform:rotate(0deg) scale(1)}
 }
-@media(prefers-reduced-motion:reduce){
-  .toolbar .resetFilters.reset-press:not(:disabled),
-  .toolbar .resetFilters.reset-press:not(:disabled) > span{animation:none!important}
-}
+
 
 
 /* v1.8.30 — definitive Add/Trash interaction parity + white-only reset effect. */
@@ -1692,10 +1677,7 @@ body.modal-open{
   82%{transform:rotate(2deg) scale(1.02);filter:drop-shadow(0 0 2px rgba(255,255,255,.16))}
   100%{transform:rotate(0deg) scale(1);filter:drop-shadow(0 0 0 rgba(255,255,255,0))}
 }
-@media(prefers-reduced-motion:reduce){
-  .toolbar .resetFilters.reset-press:not(:disabled),
-  .toolbar .resetFilters.reset-press:not(:disabled)>span{animation:none!important}
-}
+
 
 
 /* v1.8.31 — reset redesign: white ripple + soft glow + one controlled icon rotation. */
@@ -1710,10 +1692,10 @@ body.modal-open{
   top:50%!important;
   width:10px!important;
   height:10px!important;
-  border:1px solid rgba(255,255,255,0)!important;
+  border:1px solid rgba(255,255,255,0);
   border-radius:50%!important;
-  transform:translate(-50%,-50%) scale(.25)!important;
-  opacity:0!important;
+  transform:translate(-50%,-50%) scale(.25);
+  opacity:0;
   pointer-events:none!important;
   z-index:-1!important;
 }
@@ -1748,24 +1730,18 @@ body.modal-open{
   82%{transform:rotate(355deg) scale(1.03);filter:drop-shadow(0 0 3px rgba(255,255,255,.16))}
   100%{transform:rotate(360deg) scale(1);filter:drop-shadow(0 0 0 rgba(255,255,255,0))}
 }
-@media(prefers-reduced-motion:reduce){
-  .toolbar .resetFilters.reset-press:not(:disabled),
-  .toolbar .resetFilters.reset-press:not(:disabled)::after,
-  .toolbar .resetFilters.reset-press:not(:disabled)>span{animation:none!important}
-}
+
 
 
 /* v1.8.32 — reset animation is triggered by the post-release click event; slower timing. */
 .toolbar .resetFilters.reset-press:not(:disabled){animation:resetFilterButtonV832 .94s cubic-bezier(.22,.61,.36,1) both!important}
 .toolbar .resetFilters.reset-press:not(:disabled)::after{animation:resetFilterRippleV832 .82s cubic-bezier(.22,.61,.36,1) .05s both!important}
 .toolbar .resetFilters.reset-press:not(:disabled)>span{animation:resetFilterIconV832 .82s cubic-bezier(.22,.61,.36,1) both!important}
+/* HF62: independent scale/translate avoid legacy transform locks. */
 @keyframes resetFilterButtonV832{
-0%{transform:translateY(0) scale(1);filter:brightness(1);box-shadow:none}
-12%{transform:translateY(1px) scale(.965);filter:brightness(1.06);box-shadow:0 0 0 1px rgba(255,255,255,.10),0 0 12px rgba(255,255,255,.12)}
-30%{transform:translateY(0) scale(1.01);filter:brightness(1.12);box-shadow:0 0 0 3px rgba(255,255,255,.08),0 0 24px rgba(255,255,255,.20)}
-56%{transform:translateY(0) scale(1);filter:brightness(1.055);box-shadow:0 0 0 2px rgba(255,255,255,.05),0 0 18px rgba(255,255,255,.13)}
-80%{filter:brightness(1.018);box-shadow:0 0 0 1px rgba(255,255,255,.025),0 0 8px rgba(255,255,255,.06)}
-100%{transform:translateY(0) scale(1);filter:brightness(1);box-shadow:none}
+  0%,56%,100%{translate:0 0;scale:1}
+  12%{translate:0 1px;scale:.955}
+  30%{translate:0 0;scale:1.025}
 }
 @keyframes resetFilterRippleV832{
 0%{transform:translate(-50%,-50%) scale(.25);opacity:0;border-color:rgba(255,255,255,0)}
@@ -1780,7 +1756,7 @@ body.modal-open{
 84%{transform:rotate(355deg) scale(1.025);filter:drop-shadow(0 0 3px rgba(255,255,255,.14))}
 100%{transform:rotate(360deg) scale(1);filter:drop-shadow(0 0 0 rgba(255,255,255,0))}
 }
-@media(prefers-reduced-motion:reduce){.toolbar .resetFilters.reset-press:not(:disabled),.toolbar .resetFilters.reset-press:not(:disabled)::after,.toolbar .resetFilters.reset-press:not(:disabled)>span{animation:none!important}}
+
 
 
 /* v1.8.33 — pagination is a resettable UI state, so reset animation also plays when currentPage !== 1. */
@@ -1825,9 +1801,7 @@ body.modal-open{
   78%{opacity:.54;filter:brightness(.95);}
   100%{opacity:.42;filter:saturate(.15);box-shadow:none;}
 }
-@media(prefers-reduced-motion:reduce){
-  .toolbar .resetFilters.reset-fade-out:not(:disabled){animation:none!important;opacity:.42!important;filter:saturate(.15)!important;}
-}
+
 
 
 
@@ -1848,9 +1822,6 @@ body.modal-open{
 }
 
 
-@media(prefers-reduced-motion:reduce){
-
-}
 
 
 
@@ -1866,9 +1837,6 @@ body.modal-open{
 }
 
 
-@media(prefers-reduced-motion:reduce){
-
-}
 
 
 /* v1.8.43 — smooth reset fade + mirrored Trash activation/deactivation. */
@@ -1890,10 +1858,7 @@ body.modal-open{
   box-shadow:none!important;
   opacity:.42!important;
 }
-@media(prefers-reduced-motion:reduce){
-  .toolbar .resetFilters{transition:none!important}
 
-}
 
 
 
@@ -1902,15 +1867,9 @@ html.app-loading .toolbar .resetFilters{
 }
 
 
-@media(prefers-reduced-motion:reduce){
-  html.app-loading .toolbar .resetFilters{transition:none!important}
-
-}
 
 
-@media(prefers-reduced-motion:reduce){
 
-}
 
 
 /* v1.8.48 — reset icon visual alignment. */
@@ -1982,10 +1941,7 @@ html.app-loading .toolbar .resetFilters{
   opacity:.42!important;
   filter:saturate(.15) brightness(.96)!important;
 }
-@media(prefers-reduced-motion:reduce){
-  .list-actions #trashData.trash-transition-in,.list-actions #trashData.trash-transition-out{transition:none!important}
-  .list-actions #trashData.trash-dot-enter .trash-button-icon::after,.list-actions #trashData.trash-dot-exit .trash-button-icon::after{animation:none!important}
-}
+
 
 
 /* v1.8.53 — Trash deactivation finishes on the actual transition frame. */
@@ -2006,9 +1962,7 @@ html.app-loading .toolbar .resetFilters{
   opacity:.42!important;
   filter:saturate(.15) brightness(.96)!important;
 }
-@media(prefers-reduced-motion:reduce){
-  .list-actions #trashData.trash-fade-out{transition:none!important}
-}
+
 
 /* v1.8.59 — no trash-state interpolation during the initial hydration paint. */
 html.app-loading .list-actions #trashData,
@@ -2022,7 +1976,6 @@ html.app-loading .list-actions #trashData .trash-button-icon::after{
 /* v1.8.64 — table-row deletion: JS drives fade/collapse; FLIP moves surviving rows smoothly. */
 tbody tr.row-context-delete{pointer-events:none!important;will-change:opacity,transform!important;background:transparent!important;box-shadow:none!important}
 tbody tr.row-context-delete td{background:transparent!important;background-image:none!important;box-shadow:none!important;will-change:opacity,transform,filter!important}
-@media(prefers-reduced-motion:reduce){tbody tr.row-context-delete td{transition:none!important}}
 
 /* v1.8.65 — right-click on table rows: never show the legacy purple focus ring on the read-only game name field. */
 .title .entry-name:focus,
@@ -3812,15 +3765,13 @@ html{background:#020203!important;background-color:#020203!important}
   animation:resetFilterIconPauseFixV100 .82s linear both!important;
 }
 @keyframes resetFilterIconPauseFixV100{
-  0%{transform:rotate(0deg) scale(1);filter:drop-shadow(0 0 0 rgba(255,255,255,0))}
-  22%{transform:rotate(-55deg) scale(1.07);filter:drop-shadow(0 0 4px rgba(255,255,255,.22))}
-  56%{transform:rotate(126deg) scale(1.13);filter:drop-shadow(0 0 7px rgba(255,255,255,.34))}
-  84%{transform:rotate(275deg) scale(1.025);filter:drop-shadow(0 0 3px rgba(255,255,255,.14))}
-  100%{transform:rotate(360deg) scale(1);filter:drop-shadow(0 0 0 rgba(255,255,255,0))}
+  0%{rotate:0deg;scale:1;filter:drop-shadow(0 0 0 rgba(255,255,255,0))}
+  22%{rotate:-55deg;scale:1.07;filter:drop-shadow(0 0 4px rgba(255,255,255,.22))}
+  56%{rotate:126deg;scale:1.13;filter:drop-shadow(0 0 7px rgba(255,255,255,.34))}
+  84%{rotate:275deg;scale:1.025;filter:drop-shadow(0 0 3px rgba(255,255,255,.14))}
+  100%{rotate:360deg;scale:1;filter:drop-shadow(0 0 0 rgba(255,255,255,0))}
 }
-@media(prefers-reduced-motion:reduce){
-  .toolbar .resetFilters.reset-press:not(:disabled)>span{animation:none!important}
-}
+
 
 /* v1.0 Stable — Reset Animation Timing + Fade Handoff Fix.
    Keep the accepted icon trajectory, make the full press cycle only slightly
@@ -3836,9 +3787,7 @@ html{background:#020203!important;background-color:#020203!important}
 .toolbar .resetFilters{
   transition:opacity .62s cubic-bezier(.22,.61,.36,1),filter .62s cubic-bezier(.22,.61,.36,1),border-color .62s cubic-bezier(.22,.61,.36,1),background-color .62s cubic-bezier(.22,.61,.36,1),color .62s cubic-bezier(.22,.61,.36,1),box-shadow .62s cubic-bezier(.22,.61,.36,1),transform .45s cubic-bezier(.22,.61,.36,1)!important;
 }
-@media(prefers-reduced-motion:reduce){
-  .toolbar .resetFilters{transition:none!important}
-}
+
 
 /* v1.0 Stable — Reset Fade Parity with Trash.
    Use the same proven pattern as Trash deactivation: while the control is still
@@ -3868,9 +3817,7 @@ html{background:#020203!important;background-color:#020203!important}
   filter:none!important;
   transform:none!important;
 }
-@media(prefers-reduced-motion:reduce){
-  .toolbar .resetFilters{transition:none!important}
-}
+
 
 
 /* Hotfix 11 — native poster-style card view, no network or bundled personal images. */
@@ -3896,7 +3843,6 @@ html{background:#020203!important;background-color:#020203!important}
 .kinoteka-card-rating{display:block;margin-top:8px;min-height:28px;width:100%;padding:4px 20px 4px 8px;border:1px solid #30283b;border-radius:7px;background:#17121e;color:#c5bdce;font-size:11px;font-weight:600;line-height:1.25;text-overflow:ellipsis}
 .kinoteka-card-rating.rating-liked{color:var(--like)}.kinoteka-card-rating.rating-normal{color:var(--normal)}.kinoteka-card-rating.rating-disliked{color:var(--dislike)}.kinoteka-card-rating.rating-in-progress{color:var(--progress)}.kinoteka-card-rating.rating-planned{color:var(--planned)}.kinoteka-card-rating.rating-favorite{color:var(--favorite)}
 @media(max-width:690px){.kinoteka-card-grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:15px 9px}.kinoteka-view-btn{font-size:10px;padding:3px 5px}.list-nav{gap:5px}.kinoteka-card-title{font-size:12px}}
-@media(prefers-reduced-motion:reduce){.kinoteka-card-poster{transition:none!important}.kinoteka-film-card:hover .kinoteka-card-poster{transform:none!important}}
 
 
 /* Hotfix 12 — larger Letterboxd-inspired cards, balanced metadata and safe focus. */
@@ -3916,7 +3862,6 @@ html{background:#020203!important;background-color:#020203!important}
 .kinoteka-card-favorite{top:10px;right:10px;transition:background-color .15s ease,border-color .15s ease}
 .kinoteka-card-favorite:not(:disabled):hover{background:#2c2233;border-color:#9a7db0}
 @media(max-width:690px){.kinoteka-card-grid{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:19px 10px}.kinoteka-card-title{font-size:12px;min-height:33px}.kinoteka-card-subline{gap:4px}.kinoteka-card-kind{font-size:9px;padding:1px 4px}}
-@media(prefers-reduced-motion:reduce){.kinoteka-card-favorite{transition:none}.kinoteka-film-card:hover .kinoteka-card-poster{transform:none}}
 
 /* Hotfix 16 — fully local optional poster images; keep 2:3 layout and original text beneath. */
 .kinoteka-card-poster .kinoteka-poster-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:0}
@@ -3930,7 +3875,6 @@ html{background:#020203!important;background-color:#020203!important}
 .kinoteka-poster-remove[hidden]{display:none!important}
 .kinoteka-poster-choose:focus-visible,.kinoteka-poster-remove:focus-visible{outline:2px solid #c29ad7;outline-offset:2px}
 @media(hover:none){.kinoteka-poster-choose{opacity:1}.kinoteka-poster-remove:not([hidden]){opacity:1}}
-@media(prefers-reduced-motion:reduce){.kinoteka-poster-choose{transition:none}}
 
 /* Hotfix 17 — intentional online Commons lookup, image preview and attribution. */
 .kinoteka-card-poster.has-poster .kinoteka-poster-choose{opacity:0;pointer-events:none}
@@ -3949,7 +3893,6 @@ html{background:#020203!important;background-color:#020203!important}
 .kinoteka-commons-actions button{background:#241a30;color:#f2e3ff;border:1px solid #654b7d;border-radius:8px;padding:9px 13px;cursor:pointer}
 .kinoteka-commons-actions button:last-child{background:#432852}
 @media(hover:none){.kinoteka-card-poster.has-poster .kinoteka-poster-choose,.kinoteka-poster-auto{opacity:1;pointer-events:auto}}
-@media(prefers-reduced-motion:reduce){.kinoteka-poster-auto{transition:none}}
 
 .kinoteka-commons-optin{display:inline-flex;align-items:center;gap:6px;color:#aaa0b4;font:500 11px Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer;user-select:none;margin-right:9px}
 .kinoteka-commons-optin input{accent-color:#8c69a6;width:14px;height:14px;cursor:pointer}
@@ -4143,9 +4086,6 @@ html{background:#020203!important;background-color:#020203!important}
 @media(hover:none){
   .kinoteka-film-card .kinoteka-card-poster.has-poster .kinoteka-poster-choose{opacity:1;pointer-events:auto}
 }
-@media(prefers-reduced-motion:reduce){
-  .kinoteka-film-card .kinoteka-card-status{transition:none}
-}
 
 
 /* Hotfix 20 — Card View Final Polish: calm surfaces and one semantic status outline.
@@ -4312,10 +4252,6 @@ html{background:#020203!important;background-color:#020203!important}
   .kinoteka-film-card .kinoteka-card-meta {grid-template-rows:calc(2 * 1.4em) 23px 32px;row-gap:6px}
   .kinoteka-film-card .kinoteka-card-subline {gap:5px}
   .kinoteka-film-card .kinoteka-card-kind {font-size:9px;padding:2px 4px}
-}
-@media (prefers-reduced-motion:reduce) {
-  .kinoteka-film-card .kinoteka-poster-choose,
-  .kinoteka-film-card .kinoteka-card-poster {transition:none}
 }
 
 
@@ -4649,11 +4585,6 @@ html{background:#020203!important;background-color:#020203!important}
   .kinoteka-film-card .kinoteka-poster-remove{top:7px;right:40px;width:25px;height:25px}
   .kinoteka-film-card .kinoteka-card-kind{font-size:9px}
 }
-@media(prefers-reduced-motion:reduce){
-  .kinoteka-film-card .kinoteka-card-poster{transition:none!important}
-  .kinoteka-film-card:hover .kinoteka-card-poster,
-  .kinoteka-film-card:focus-within .kinoteka-card-poster{transform:none!important}
-}
 
 /* Hotfix 26 — Poster Surface & Hover Finish. Card-only; year, grid and table unchanged. */
 .kinoteka-film-card .kinoteka-card-poster:not(.has-poster){
@@ -4714,9 +4645,6 @@ html{background:#020203!important;background-color:#020203!important}
 }
 @media (hover:none){
   .kinoteka-film-card .kinoteka-poster-choose{backdrop-filter:none;background:rgba(16,15,21,.82)}
-}
-@media (prefers-reduced-motion:reduce){
-  .kinoteka-film-card .kinoteka-card-poster{transition:none!important}
 }
 
 
@@ -4838,12 +4766,6 @@ html{background:#020203!important;background-color:#020203!important}
 .kinoteka-paste-dialog button:focus-visible{outline:2px solid #c9a4e5;outline-offset:2px}
 @media(hover:none),(pointer:coarse){
   .kinoteka-film-card .kinoteka-poster-menu{backdrop-filter:none}
-}
-@media(prefers-reduced-motion:reduce){
-  .kinoteka-film-card{transition:none!important;transform:none!important}
-  .kinoteka-film-card::after{transition:none!important}
-  .kinoteka-film-card .kinoteka-card-poster{transform:none!important}
-  .kinoteka-film-card .kinoteka-poster-choose{transform:none!important}
 }
 
 
@@ -4987,9 +4909,6 @@ html{background:#020203!important;background-color:#020203!important}
 .kinoteka-card-context-menu button.danger{color:#f0a3b0}
 .kinoteka-card-context-separator{border-top:1px solid #38303e;margin:2px 4px}
 .kinoteka-film-card .kinoteka-card-title{cursor:copy}
-@media(prefers-reduced-motion:reduce){
-  .kinoteka-film-card .kinoteka-card-type{transition:none}
-}
 
 
 /* Hotfix 34 — one outline on hover/selection and readable long titles.
@@ -5069,9 +4988,6 @@ html{background:#020203!important;background-color:#020203!important}
     min-height:calc(3 * 1.38em);
   }
 }
-@media(prefers-reduced-motion:reduce){
-  .kinoteka-film-card .kinoteka-card-title-full{transition:none!important;transform:none!important}
-}
 
 
 /* Hotfix 35 — one *neutral cyan* outline for the whole selected/hovered card.
@@ -5101,13 +5017,6 @@ html{background:#020203!important;background-color:#020203!important}
 .kinoteka-film-card:focus-within .kinoteka-card-poster::before,
 .kinoteka-film-card.is-selected .kinoteka-card-poster::before{
   opacity:0;
-}
-@media(prefers-reduced-motion:reduce){
-  .kinoteka-film-card{transition:none!important;transform:none!important}
-  .kinoteka-film-card:hover,
-  .kinoteka-film-card:focus-within,
-  .kinoteka-film-card.is-selected{transform:none!important}
-  .kinoteka-film-card::after{transition:none!important}
 }
 
 
@@ -5271,10 +5180,6 @@ html{background:#020203!important;background-color:#020203!important}
   .kinoteka-viewbar .kinoteka-view-toggle{gap:5px}
   .kinoteka-viewbar .kinoteka-view-btn{min-width:0;font-size:10px;padding:0 8px;height:34px;min-height:34px}
 }
-@media(prefers-reduced-motion:reduce){
-  #kinotekaCardGrid > .kinoteka-film-card,
-  .kinoteka-viewbar .kinoteka-view-btn{transition:none!important}
-}
 
 /* HF53 — sorting and search stay together. Static wrapper guarantees a grid slot
    regardless of when the optional themed-select enhancement runs. No window changes. */
@@ -5358,6 +5263,21 @@ html{background:#020203!important;background-color:#020203!important}
 }
 
 
+/* HF63: Reset always uses the same motion, independently of the OS setting. */
+.toolbar #reset.reset-press:not(:disabled)>span{
+  transform-origin:center!important;
+  animation:resetFilterIconPauseFixV100 .82s linear both!important;
+}
+.toolbar #reset.reset-press:not(:disabled)::after{
+  z-index:0!important;
+  animation:resetFilterRippleV832 .74s cubic-bezier(.22,.61,.36,1) .03s both!important;
+}
+.toolbar #reset.reset-press:not(:disabled)>span{
+  position:relative;
+  z-index:1;
+}
+
+
 /* HF60 — center sorting label and highlight non-default sort, matching active filters.
    The neutral/default A→Я state is not an active filter; reset restores it.
    Keep all changes scoped to sort, not the adjacent Reset control or popup. */
@@ -5389,3 +5309,11 @@ html{background:#020203!important;background-color:#020203!important}
     inset 0 0 14px color-mix(in srgb,var(--active-filter-color,var(--total)) 5.5%,transparent)!important;
   text-shadow:0 0 8px color-mix(in srgb,var(--active-filter-color,var(--total)) 34%,transparent)!important;
 }
+
+/* HF69: the empty button cannot reopen during the final fade. */
+.list-actions #trashData[aria-disabled="true"]{pointer-events:none!important}
+.list-actions #trashData.has-items.trash-fade-out .trash-button-icon::after{
+  animation:none!important;transition:none!important;opacity:0!important;
+}
+.list-actions #trashData.has-items.trash-dot-enter .trash-button-icon::after,
+.list-actions #trashData.has-items.trash-dot-exit .trash-button-icon::after{transition:none!important}

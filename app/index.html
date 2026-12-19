@@ -23,7 +23,6 @@ body{background:transparent!important;min-height:100%;position:relative;isolatio
 body::before,body::after{content:none!important;display:none!important;background:none!important;border:0!important;box-shadow:none!important}
 #kinotekaParticleFlow{position:fixed;inset:0;width:100%;height:100%;z-index:1!important;display:block;pointer-events:none;background:transparent!important;mix-blend-mode:normal!important;transform:none!important;backface-visibility:visible!important;will-change:auto!important;contain:strict!important}
 main.wrap{position:relative;z-index:2}
-.kinoteka-route-overlay{z-index:10001!important}
 </style>
 <style id="kino-v109-controls">
 .media-filter-row{display:flex;gap:8px;align-items:center;margin:0 0 10px}
@@ -301,8 +300,11 @@ a, button, img, svg, [role="button"], [draggable="true"]{
 
 
 <link rel="stylesheet" href="shared/fonts.css">
-<link rel="stylesheet" href="shared/route-transition.css">
-<link rel="stylesheet" href="shared/startup-transition.css">
+<link rel="preload" href="core.js" as="script">
+<link rel="preload" href="games.js" as="script">
+<link rel="preload" href="trash.js" as="script">
+<link rel="preload" href="runtime.js" as="script">
+<link rel="preload" href="shared/library-integration-ui.js" as="script">
 
 <style id="kinoteka-patch022-add-row-layout">
 /* PATCH 022 — deterministic Add Record geometry after custom dropdown/dot cleanup. */
@@ -389,7 +391,7 @@ html::before,html::after,body::before,body::after{
 main.wrap{position:relative;z-index:2;}
 </style>
 <body>
-<!-- The titlebar must exist BEFORE the visible splash and before any database/frontend scripts.
+<!-- The titlebar must exist BEFORE any database/frontend scripts.
      With a natively visible maximized window, late DOM insertion causes a blank top strip. -->
 <script id="kinoteka-titlebar-first-paint">
 (() => {
@@ -399,7 +401,7 @@ main.wrap{position:relative;z-index:2;}
   host.id = 'kinotekaCustomTitlebar';
   const shadow = host.attachShadow({mode:'open'});
   shadow.innerHTML = `
-      <!-- Synchronous first paint: titlebar exists before the splash, library and bridge. -->
+      <!-- Synchronous first paint: titlebar exists before the library and bridge. -->
       <style>
         :host { all:initial;position:fixed;inset:0 0 auto 0;z-index:2147483000;display:block;width:100%;height:42px; }
         .bar { box-sizing:border-box;height:42px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:rgba(3,3,4,.68);border-bottom:1px solid rgba(255,255,255,.085);box-shadow:0 6px 22px rgba(0,0,0,.15);color:#eee;user-select:none; }
@@ -421,14 +423,6 @@ main.wrap{position:relative;z-index:2;}
   document.body.prepend(host);
 })();
 </script>
-<div class="kinoteka-route-overlay" aria-hidden="true"></div>
-<div class="kinoteka-startup-splash" id="kinotekaStartupSplash" role="status" aria-live="polite" aria-label="Загрузка Кинотеки">
-  <div class="kinoteka-startup-content">
-    <svg class="kinoteka-startup-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="5" y="6" width="22" height="20" rx="4"/><path d="M11 6v20M21 6v20M5 12h6M5 20h6M21 12h6M21 20h6"/><path d="m14 12 6 4-6 4z"/></svg>
-    <strong class="kinoteka-startup-name">Кинотека</strong>
-    <span class="kinoteka-startup-status">Подготавливаем вашу коллекцию…</span>
-  </div>
-</div>
 <canvas id="kinotekaParticleFlow" aria-hidden="true"></canvas>
 <main class="wrap">
   <section class="stats-panel">
@@ -472,7 +466,7 @@ main.wrap{position:relative;z-index:2;}
     </div>
     <button type="button" class="smallBtn resetFilters" id="reset" aria-label="Сбросить фильтры"><span aria-hidden="true"><svg class="lucide lucide-rotate-ccw lucide-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg></span></button>
   </div>
-
+  
   <div class="list-nav" id="listNav">
     <div class="list-actions">
       <button class="add-entry-action" id="add" aria-label="Добавить запись" type="button"><span class="action-icon" aria-hidden="true"><svg class="lucide lucide-plus lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span><span class="action-label">Добавить запись</span></button>
@@ -608,11 +602,6 @@ main.wrap{position:relative;z-index:2;}
   </div>
 </div>
 
-<script src="shared/route-transition.js"></script>
-<script>
-  // All project routes use the same readiness barrier as Home before reveal.
-  window.kinotekaRouteTransition.reveal();
-</script>
 <script>
 /* RC1 Theme Preview 12 background — denser full-spectrum living particles with slightly more chaos. */
 /* RC1 Theme Preview 15 Hotfix 3 — restore decorative local glint crosses + short fast-particle streaks. */
@@ -677,9 +666,7 @@ main.wrap{position:relative;z-index:2;}
     for(const p of particles){const oldX=p.x*w,oldY=p.y*h,n1=Math.sin(t*.31+p.phase+p.y*9.1),n2=Math.cos(t*.23+p.phase2+p.x*7.3),n3=Math.sin(t*.11+p.seed+p.x*4.0-p.y*6.0),turbulence=(n1*.55+n2*.30+n3*.15)*p.wobble,curl=Math.cos(t*.19+p.phase2+p.y*5.5)*p.wobble*.68,speed=p.fast?1.78:.94;p.x+=(p.vx+(p.x<.5?p.drift:-p.drift)*.18+turbulence)*dt*speed;p.y+=(p.vy+curl+Math.sin(t*.17+p.phase)*.0000035)*dt*speed;p.x+=Math.sin(t*.13+p.phase2+p.y*8.0)*.0000032*dt*speed;p.y+=Math.cos(t*.16+p.phase+p.x*6.0)*.0000030*dt*speed;const crossedEdge=(p.x<-.05||p.x>1.05||p.y<-.05||p.y>1.05);if(p.x<-.05)p.x=1.05;if(p.x>1.05)p.x=-.05;if(p.y<-.05)p.y=1.05;if(p.y>1.05)p.y=-.05;const x=p.x*w,y=p.y*h,pulse=.72+.28*Math.sin(t*p.twinkle+p.phase),grain=.86+.14*Math.sin(t*.21+p.phase2*1.7+p.x*12-p.y*8),a=clamp(p.alpha*pulse*grain,.055,.98),r=p.size*(.82+.18*Math.sin(t*.9+p.phase2)),rgb=colorAt(p.hue,t);if(p.fast&&r>1.05&&!crossedEdge&&Math.hypot(x-oldX,y-oldY)<=8){ctx.beginPath();ctx.moveTo(oldX,oldY);ctx.lineTo(x,y);ctx.lineWidth=Math.max(.35,r*.38);ctx.lineCap='round';ctx.strokeStyle=`rgba(${rgb},${a*.23})`;ctx.stroke();}ctx.beginPath();ctx.fillStyle=`rgba(${rgb},${a})`;if(p.shape==='diamond'){ctx.moveTo(x,y-r*1.25);ctx.lineTo(x+r*1.05,y);ctx.lineTo(x,y+r*1.25);ctx.lineTo(x-r*1.05,y);ctx.closePath();ctx.fill();}else if(p.shape==='stretched'){ctx.ellipse(x,y,r*1.45,r*.72,Math.atan2(p.vy,p.vx),0,TAU);ctx.fill();}else{ctx.arc(x,y,r,0,TAU);ctx.fill();}}
     rafId=requestAnimationFrame(draw);
   }
-  // Match Software Hub: defer expensive particle painting until the library is
-  // initialized. Start BEFORE the opaque splash fades so particles are already
-  // warm when the collection appears. Keep the exact canonical particles.
+  // Start particle painting after the first library render.
   const startupReady=()=>document.documentElement.dataset.kinotekaStartup==='ready';
   function startAnimation(){
     if(!startupReady()||document.hidden||rafId) return;
@@ -715,15 +702,6 @@ main.wrap{position:relative;z-index:2;}
 <script src="shared/kinoteka-bridge.js"></script>
 <script src="shared/commons-posters.js"></script>
 <script>
-(()=>{
-  const routeHandoff=()=>new Promise(resolve=>{
-    if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return resolve();
-    window.setTimeout(resolve,80);
-  });
-})();
-</script>
-
-<script>
 (() => {
   // Prevent native HTML drag-and-drop of controls, links, icons and cards.
   // Text editing inside inputs/textareas/contenteditable stays available.
@@ -754,3 +732,32 @@ main.wrap{position:relative;z-index:2;}
 
 
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

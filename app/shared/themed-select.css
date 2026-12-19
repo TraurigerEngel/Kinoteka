@@ -424,6 +424,3 @@
 .kinoteka-select-menu-sort .kinoteka-select-option[aria-selected="true"]:focus-visible{
   background:#382143;
 }
-@media(prefers-reduced-motion:reduce){
-  .kinoteka-select-menu-sort .kinoteka-select-option{transition:none}
-}

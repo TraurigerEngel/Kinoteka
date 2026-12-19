@@ -48,14 +48,14 @@ function assertUiSemantics(ui,label) {
 
 
 const root = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = '1.2.1';
+const EXPECTED_VERSION = '1.2.2';
 const EXPECTED_RELEASE_NAME = 'Kinoteka_Standalone_v1.2_Stable';
 
 const mustExist = [
   'package.json','package-lock.json','README.md','CHANGELOG.md','START-HERE.txt','docs/releases/RELEASE_NOTES_v1.0_STABLE.md','docs/releases/RELEASE_NOTES_v1.1_STABLE.md','docs/releases/RELEASE_NOTES_v1.2_STABLE.md','RELEASE-CHECKLIST.md',
   'app/index.html','app/core.js','app/games.js','app/trash.js','app/runtime.js','app/favicon.ico',
   'app/shared/kinoteka-bridge.js','app/shared/modal-system.js','app/shared/themed-select.js',
-  'app/shared/browser-guard.js','app/shared/route-transition.js','app/shared/tauri-titlebar.css',
+  'app/shared/browser-guard.js','app/shared/tauri-titlebar.css',
   'data/kinoteka.sqlite3','seed-data/kinoteka.sqlite3',
   'src-tauri/Cargo.toml','src-tauri/Cargo.lock','src-tauri/build.rs',
   'src-tauri/tauri.conf.json','src-tauri/tauri.release.conf.json',
@@ -105,13 +105,13 @@ const canonicalSummaryHelper = fs.readFileSync(path.join(root,'scripts/kinoteka-
 
 // Identity/version consistency.
 if (pkg.name !== 'kinoteka-standalone' || pkg.version !== EXPECTED_VERSION) throw new Error('package.json identity/version mismatch.');
-if (pkg.description !== 'Kinoteka Standalone v1.2.1 Stable — HF60 Verified') throw new Error('package.json description mismatch.');
+if (pkg.description !== 'Kinoteka Standalone v1.2.2 Stable — HF70 Verified') throw new Error('package.json description mismatch.');
 if (lock.name !== pkg.name || lock.version !== EXPECTED_VERSION) throw new Error('package-lock root identity/version mismatch.');
 if (lock.packages?.['']?.name !== pkg.name || lock.packages?.['']?.version !== EXPECTED_VERSION) throw new Error('package-lock package identity/version mismatch.');
 if (lock.packages?.['']?.description !== pkg.description) throw new Error('package-lock description mismatch.');
-if (!/name\s*=\s*"kinoteka-standalone"/.test(cargo) || !/version\s*=\s*"1\.2\.1"/.test(cargo)) throw new Error('Cargo package identity/version mismatch.');
+if (!/name\s*=\s*"kinoteka-standalone"/.test(cargo) || !/version\s*=\s*"1\.2\.2"/.test(cargo)) throw new Error('Cargo package identity/version mismatch.');
 if (!/name\s*=\s*"kinoteka"/.test(cargo) || !/name\s*=\s*"kinoteka_standalone_lib"/.test(cargo)) throw new Error('Cargo binary/library identity mismatch.');
-if (!/name = "kinoteka-standalone"\nversion = "1\.2\.1"/.test(cargoLock)) throw new Error('Cargo.lock root package identity/version mismatch.');
+if (!/name = "kinoteka-standalone"\nversion = "1\.2\.2"/.test(cargoLock)) throw new Error('Cargo.lock root package identity/version mismatch.');
 
 // Guard against accidental release-version replacement in third-party Cargo.lock entries.
 // The project version belongs only to the local kinoteka-standalone package, never to crates.io packages.
@@ -128,11 +128,11 @@ if (tauri.productName !== 'Кинотека' || tauri.identifier !== 'com.losthe
 if (tauri?.app?.windows?.[0]?.title !== 'Кинотека' || tauri?.app?.windows?.[0]?.url !== 'index.html') throw new Error('Tauri standalone window mismatch.');
 if (tauriRelease.version !== EXPECTED_VERSION || tauriRelease?.app?.windows?.[0]?.devtools !== false) throw new Error('Release Tauri configuration mismatch.');
 
-// v1.2 Preview 1 preserves native-visible first paint from the accepted Hotfix 6,
+// v1.2 Preview 1 preserves hidden first render in HF66,
 // and release-only WebView hardening. Never promote the rejected Hotfix 7 reveal.
 for (const [label, config] of [['DEV', tauri], ['Release', tauriRelease]]) {
   const win = config?.app?.windows?.[0];
-  if (!win || win.visible !== true || win.maximized !== true || win.center !== true || win.resizable !== false || win.backgroundColor !== '#020203') {
+  if (!win || win.visible !== false || win.maximized !== true || win.center !== true || win.resizable !== false || win.backgroundColor !== '#020203') {
     throw new Error(`v1.2 Preview 1 ${label} window parity mismatch.`);
   }
 }
@@ -150,7 +150,7 @@ if (libRs.includes('window_ready') || bridge.includes("invoke('window_ready')"))
 // Dedicated single-instance identity and standalone backend command surface.
 if (!mainRs.includes('Local\\KinotekaStandalone')) throw new Error('Kinoteka single-instance mutex is missing.');
 if (!mainRs.includes('FindWindowW') || !mainRs.includes('w!("Кинотека")')) throw new Error('Second-instance focus behavior is missing.');
-for (const cmd of ['library_state','persist_movies_state','persist_movies_ui','window_minimize','window_close']) {
+for (const cmd of ['library_state','persist_movies_state','persist_movies_ui','window_minimize','window_close','present_library','reveal_library','prepare_viewport']) {
   if (!libRs.includes(cmd)) throw new Error(`Required Kinoteka backend command is missing: ${cmd}`);
 }
 for (const forbidden of ['persist_games','persist_games_ui','budget_','home_summary','create_full_db_backup','import_library_state']) {
@@ -175,28 +175,31 @@ for (const re of foreignPatterns) {
 }
 if (!bridge.includes('window.kinotekaRuntime') || !bridge.includes('window.kinotekaDatabase')) throw new Error('Standalone Kinoteka runtime/database globals are missing.');
 const invokes = [...bridge.matchAll(/invoke\(\s*['"]([^'"]+)['"]/g)].map(m => m[1]);
-const allowedInvokes = new Set(['library_state','persist_movies_state','persist_movies_ui','window_minimize','window_close']);
+const allowedInvokes = new Set(['library_state','persist_movies_state','persist_movies_ui','window_minimize','window_close','present_library','reveal_library','prepare_viewport']);
 for (const cmd of invokes) if (!allowedInvokes.has(cmd)) throw new Error(`Foreign invoke found in standalone bridge: ${cmd}`);
 for (const cmd of allowedInvokes) if (!invokes.includes(cmd)) throw new Error(`Expected standalone invoke is missing: ${cmd}`);
 
 // Startup Hotfix 4 — Software Hub native-window parity. Both profiles must
-// create an already-visible, centered, maximized window. Never call show() or
-// maximize() on first paint. Library stays covered by an opaque static splash.
+// create an initially hidden, centered, maximized window. Never call show() or
+// maximize() on first paint. Only the initial data render gates library visibility.
 for (const [label, config] of [['dev',tauri],['release',tauriRelease]]) {
   const w = config.app.windows[0];
   if (w.resizable !== false) throw new Error(`${label}: native resizing must be disabled (Software Hub titlebar parity)`);
-  if (w.visible !== true || w.maximized !== true || w.center !== true || w.backgroundColor !== '#020203') {
-    throw new Error(`${label}: native visible/maximized/centered splash geometry is not configured`);
+  if (w.visible !== false || w.maximized !== true || w.center !== true || w.backgroundColor !== '#020203') {
+    throw new Error(`${label}: native hidden/maximized/centered window geometry is not configured`);
   }
 }
-if (/fn window_ready\s*\(|window\.show\(\)|window\.maximize\(\)/.test(libRs)) throw new Error('Obsolete delayed native reveal returned to Rust');
+if (/fn window_ready\s*\(|window\.maximize\(\)/.test(libRs)) throw new Error('Obsolete delayed native reveal returned to Rust');
 if (/showNativeWindow|revealStaticFirstPaint|invoke\(['"]window_ready['"]\)/.test(bridge)) throw new Error('Obsolete frontend native reveal returned');
-if (!bridge.includes('await titlebarReady;') || !bridge.includes('await boot()') || !bridge.includes('await waitForFrontendReady()')) throw new Error('Native-visible frontend readiness sequence is incomplete');
-if (!(bridge.indexOf('await titlebarReady;') < bridge.indexOf('await boot()') && bridge.indexOf('await boot()') < bridge.indexOf('await waitForFrontendReady()'))) throw new Error('Titlebar/boot/frontend ordering regressed');
-if (!bridge.includes("classList.contains('app-loading')") || !bridge.includes('window.kinotekaStartup.markReady()')) throw new Error('Library splash guard is missing');
-if (!runtime.includes('document.documentElement.classList.remove("app-loading")')) throw new Error('Frontend app-loading release is missing.');
-if (runtime.includes('requestAnimationFrame(()=>document.documentElement.classList.remove("app-loading"))')) throw new Error('Startup still depends on requestAnimationFrame.');
-console.log('- Kinoteka startup: Software Hub native-visible geometry + protected library barrier OK');
+const startupSequence = ['installTitlebar();','await boot();',"invoke('prepare_viewport')",'await syncViewport(width);','window.initializeKinotekaLibrary();',"classList.remove('app-loading')","await prepareFirstLayout();", "window.kinotekaStartup.markReady()", "invoke('present_library')"];
+let lastStartupIndex = bridge.indexOf('const start = async');
+for (const token of startupSequence) {
+  const pos = bridge.indexOf(token, lastStartupIndex + 1);
+  if (pos < 0) throw new Error('Startup order missing: ' + token);
+  lastStartupIndex = pos;
+}
+if (!runtime.includes('function initializeKinotekaLibrary()')) throw new Error('Missing first render');
+console.log('- HF68 hidden startup, protected first render and titlebar OK');
 
 // Cleanup Pass 1: safe standalone dead-code / foreign-theme guards.
 if (!modalSystem.includes("options.title || 'Кинотека'")) throw new Error('Standalone modal fallback title must be Кинотека.');
@@ -208,8 +211,8 @@ if (!themedSelectJs.includes("const theme = 'library';") || /budget/i.test(theme
 const namespaceFiles = [
   'app/index.html','app/core.js','app/games.js','app/trash.js','app/runtime.js','app/styles.css',
   'app/shared/kinoteka-bridge.js','app/shared/modal-system.js','app/shared/modal-system.css',
-  'app/shared/themed-select.js','app/shared/themed-select.css','app/shared/route-transition.js',
-  'app/shared/route-transition.css','app/shared/browser-guard.js','app/shared/fonts.css'
+  'app/shared/themed-select.js','app/shared/themed-select.css',
+  'app/shared/browser-guard.js','app/shared/fonts.css'
 ];
 const legacyNamespacePatterns = [
   /\bLH(?:Modal|Dialog)\b/,
@@ -226,8 +229,7 @@ for (const rel of namespaceFiles) {
   }
 }
 if (!modalSystem.includes('window.KinotekaModal') || !modalSystem.includes('window.KinotekaDialog')) throw new Error('Kinoteka modal/dialog namespace is missing.');
-if (!html.includes('kinoteka-route-overlay') || !html.includes('kinotekaParticleFlow')) throw new Error('Kinoteka route/background namespace is missing.');
-if (!fs.readFileSync(path.join(root,'app/shared/route-transition.js'),'utf8').includes('window.kinotekaRouteTransition')) throw new Error('Kinoteka route transition namespace is missing.');
+if (html.includes('kinoteka-route-overlay') || !html.includes('kinotekaParticleFlow')) throw new Error('Unexpected overlay or missing particles.');
 if (!themedSelectJs.includes('kinoteka-select-shell') || !themedSelectCss.includes('.kinoteka-select-theme-library')) throw new Error('Kinoteka themed-select namespace is missing.');
 if (!modalSystemCss.includes('kinotekaModalDialogIn') || !modalSystemCss.includes('kinotekaModalDialogOut')) throw new Error('Kinoteka modal animation namespace is missing.');
 
@@ -463,9 +465,12 @@ for (const token of ['const closeObserver=new MutationObserver(finishClose);','c
 for (const token of ['async function confirmTrashDestructiveAction(options)','function closeTrashAfterDestructiveAction()','backdrop?.classList.add("trash-action-smooth-close")','await closeTrashAfterDestructiveAction();']) {
   if (!pass14HotfixTrash.includes(token)) throw new Error(`Cleanup Pass 14 Hotfix 2 smooth-close sequencing guard missing: ${token}`);
 }
-if ((pass14HotfixTrash.match(/await closeTrashAfterDestructiveAction\(\);/g)||[]).length !== 2) throw new Error('Cleanup Pass 14 Hotfix 2 must smoothly close Trash after exactly two destructive confirmation paths.');
+if ((pass14HotfixTrash.match(/await closeTrashAfterDestructiveAction\(\);/g)||[]).length !== 3) throw new Error('HF69: expected two destructive closes and one restore-last close.');
 if ((pass14HotfixTrash.match(/confirmTrashDestructiveAction\(\{/g)||[]).length !== 2) throw new Error('Cleanup Pass 14 Hotfix 2 both destructive confirmation paths must use the smooth confirm wrapper.');
-if ((pass14HotfixTrash.match(/if\(readTrash\(\)\.length===0\)closeTrashAnimated\(\(\)=>animateTrashDeactivation\(\)\);/g)||[]).length !== 1) throw new Error('Cleanup Pass 14 Hotfix 2 restore-last-item close path changed unexpectedly.');
+if (!pass14HotfixTrash.includes('if(readTrash().length===0)await closeTrashAfterDestructiveAction();') ||
+    pass14HotfixTrash.includes('closeTrashAnimated(') ||
+    !pass14HotfixTrash.includes('trashTimer=setTimeout(fade,') ||
+    !pass14HotfixTrash.includes('trashEvents?.abort()')) throw new Error('HF69: unsafe Trash close or missing motion fallback');
 
 // Modal Motion Pass 2: closing mirrors the opening motion path for every modal layer.
 for (const token of ['--kinoteka-modal-open-ms:280ms','--kinoteka-modal-close-ms:260ms','--kinoteka-modal-ease:cubic-bezier(.22,.61,.36,1)','@keyframes kinotekaModalBackdropIn','@keyframes kinotekaModalBackdropOut','@keyframes kinotekaModalDialogIn','@keyframes kinotekaModalDialogOut','.kinoteka-native-dialog-layer.open:not(.closing)','.kinoteka-native-dialog-layer.closing']) {
@@ -759,7 +764,6 @@ for (const token of ['background:#020203 !important;','background-color:#020203 
 const themePreview3Css = fs.readFileSync(path.join(root,'app/styles.css'),'utf8');
 const themePreview3Games = fs.readFileSync(path.join(root,'app/games.js'),'utf8');
 const themePreview3Bridge = fs.readFileSync(path.join(root,'app/shared/kinoteka-bridge.js'),'utf8');
-const themePreview3Route = fs.readFileSync(path.join(root,'app/shared/route-transition.css'),'utf8');
 const themePreview3Titlebar = fs.readFileSync(path.join(root,'app/shared/tauri-titlebar.css'),'utf8');
 for (const token of [
   'RC1 Theme Preview 3 — True Black Runtime + Contextual Filter Accent.',
@@ -775,7 +779,6 @@ for (const token of [
 ]) if (!themePreview3Games.includes(token)) throw new Error(`Theme Preview 3 contextual-accent runtime contract missing: ${token}`);
 if (!themePreview3Bridge.includes("setProperty('background', '#020203', 'important')")) throw new Error('Theme Preview 3 bridge root background is not neutral #020203.');
 if (themePreview3Bridge.includes("setProperty('background', '#08070d', 'important')")) throw new Error('Theme Preview 3 legacy violet bridge root override returned.');
-if (!themePreview3Route.includes('background:#020203;')) throw new Error('Theme Preview 3 route first-paint background is not #020203.');
 if (!themePreview3Titlebar.includes('background: rgba(2, 2, 3, .96);')) throw new Error('Theme Preview 3 titlebar first-paint background is not neutral.');
 
 

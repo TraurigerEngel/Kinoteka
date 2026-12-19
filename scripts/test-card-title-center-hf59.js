@@ -15,5 +15,5 @@ assert.doesNotMatch(block[1],/(width|height|margin|padding|display|position|font
 assert.match(games,/class="kinoteka-card-meta"><div class="kinoteka-card-title"/);
 assert.match(games,/class="kinoteka-card-title-full" role="tooltip"/);
 assert.match(html,/id="kinotekaCardGrid"/);
-assert.match(packageJson.scripts.verify,/test-card-title-center-hf59\.js\s*&&\s*node scripts\/test-sort-field-highlight-hf60.js\s*&&\s*node scripts\/test-release-v121\.js$/);
+assert.match(packageJson.scripts.verify,/test-card-title-center-hf59\.js\s*&&\s*node scripts\/test-sort-field-highlight-hf60.js\s*&&\s*node scripts\/test-release-v122\.js$/);
 console.log("HF59 CARD TITLES: PASS (centered inside each card, 3-line clipping and table unchanged)");

@@ -42,6 +42,6 @@ for (const conf of ['src-tauri/tauri.conf.json','src-tauri/tauri.release.conf.js
   const c = JSON.parse(fs.readFileSync(path.join(root,conf),'utf8'));
   assert.equal(c.app.windows[0].decorations,false);
   assert.equal(c.app.windows[0].shadow,false);
-  assert.equal(c.version,'1.2.1','v1.2.1 release retains the verified HF51 bottom-edge geometry');
+  assert.equal(c.version,'1.2.2','v1.2.2 release retains the verified HF51 bottom-edge geometry');
 }
 console.log('HF51: PASS (2px bottom strip, 4px HF49 fallback, frameless sides, monitor & DPI invariants)');

@@ -125,7 +125,7 @@ async function save(){
       if(!result?.ok)throw new Error(result?.error||"Проверка сохранения не пройдена.");
       const check=db.getGamesSync();
       if(check!==raw){
-        console.error("Round-trip сохранения записей не совпал с записью",{raw,check});
+        console.error("Round-trip сохранения записей не совпал с записью");
         throw new Error("Проверка сохранения не пройдена.");
       }
       persistedEntriesJSON=raw;
@@ -138,7 +138,7 @@ async function save(){
     return true;
   }catch(e){
     console.error("Не удалось сохранить базу:",e);
-    toastMsg("Не удалось сохранить изменения. Проверьте свободное место на диске","error");
+    toastMsg(e?.message||"Не удалось сохранить изменения.","error");
     return false;
   }
 }

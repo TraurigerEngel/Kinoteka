@@ -1,4 +1,4 @@
-КИНОТЕКА v1.2.1 STABLE — HF60
+КИНОТЕКА v1.2.2 STABLE — HF70
 
 Windows 11 x64; требуется Microsoft WebView2 Runtime.
 Распакуйте архив в новую папку и запустите Kinoteka.exe.

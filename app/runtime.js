@@ -13,7 +13,7 @@ function updateResetButtonState(){
   const enabled=active || animating;
   resetButton.disabled=!enabled;
   resetButton.setAttribute("aria-disabled",String(!enabled));
-
+  
 }
 let resetAnimationRunning=false;
 let resetAnimationTimer=null;
@@ -39,11 +39,6 @@ function startResetButtonFade(){
   void resetButton.offsetWidth;
   resetButton.classList.add("reset-fade-out");
 
-  if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){
-    window.requestAnimationFrame(()=>finishResetButtonAnimation());
-    return;
-  }
-
   const onEnd=(e)=>{
     if(e.target!==resetButton)return;
     if(e.propertyName!=="opacity"&&e.propertyName!=="background-color"&&e.propertyName!=="border-color")return;
@@ -65,12 +60,18 @@ function playResetButtonAnimation(){
   resetButton.classList.remove("reset-press");
   void resetButton.offsetWidth;
   resetButton.classList.add("reset-press");
+  // No animationend is dispatched when CSS motion is suppressed or cancelled.
+  resetAnimationTimer=window.setTimeout(()=>{
+    if(resetAnimationRunning && resetButton.classList.contains("reset-press")){
+      startResetButtonFade();
+    }
+  },1000);
   return true;
 }
 const resetButton=$("reset");
 if(resetButton){
   resetButton.addEventListener("animationend",e=>{
-    if(e.target===resetButton&&e.animationName==="resetFilterButtonV832"){
+    if(resetAnimationRunning&&resetButton.classList.contains("reset-press")&&e.target===resetButton&&e.animationName==="resetFilterButtonV832"){
       startResetButtonFade();
     }
   });
@@ -129,7 +130,7 @@ document.addEventListener("keydown",e=>{
   }
 });
 
-async function load(){
+function initializeKinotekaLibrary(){
   fillFilters();
   loadUI();
   updateResetButtonState();
@@ -145,7 +146,7 @@ async function load(){
     if(uiRaw!==null)persistedUIJSON=uiRaw;
   }catch(e){
     console.error("Не удалось прочитать локальную базу Кинотеки:",e);
-    toastMsg("Не удалось загрузить локальную базу Кинотеки.","error");
+    throw e;
   }
   games=restoredFromDb||[];
   if(typeof populateMediaYearFilter==="function")populateMediaYearFilter();
@@ -158,33 +159,11 @@ async function load(){
   refreshDuplicateSet();
   currentPage=1;
   render();
-}
-load().then(()=>{
-  trashIndicatorHydrating=false;
   updateTrashIndicator();
-}).finally(async()=>{
-  try{
-    if(document.fonts?.load){
-      await Promise.race([
-        Promise.all([
-          document.fonts.load('400 16px "Inter"'),
-          document.fonts.load('500 16px "Inter"'),
-          document.fonts.load('600 16px "Inter"'),
-          document.fonts.load('700 16px "Inter"')
-        ]),
-        new Promise(resolve=>setTimeout(resolve,1200))
-      ]);
-    }
-    if(document.fonts?.ready){
-      await Promise.race([
-        document.fonts.ready,
-        new Promise(resolve=>setTimeout(resolve,1200))
-      ]);
-    }
-  }catch(e){console.warn("Font readiness check:",e);}
-  document.documentElement.classList.remove("app-loading");
-});
+  trashIndicatorHydrating=false;
+}
 
+/* HF64: local Inter fonts use preload and font-display:swap. */
 /* Kinoteka v66 — interaction focus recovery */
 (()=>{
   const editable='input:not([disabled]):not([readonly]),textarea:not([disabled]):not([readonly]),select:not([disabled]),[contenteditable="true"]';

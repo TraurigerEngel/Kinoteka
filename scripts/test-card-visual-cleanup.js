@@ -17,7 +17,7 @@ assert.match(block,/top:9px;left:9px/);
 assert.match(block,/\.kinoteka-card-favorite\.is-on\{/);
 assert.match(block,/\.kinoteka-poster-choose:focus-visible/);
 assert.match(block,/@media\(max-width:690px\)/);
-assert.match(block,/@media\(prefers-reduced-motion:reduce\)/);
+assert.doesNotMatch(block,/prefers-reduced-motion/i);
 assert.doesNotMatch(block,/\b(?:\.table-wrap|\.stat-card|#mediaTabs|#listNav|\.kinoteka-viewbar|\.kinoteka-view-toggle)\s*\{/,'table, navigation and approved top toggle untouched');
 assert.match(games,/data-poster-choose/);
 assert.match(games,/data-poster-remove/);

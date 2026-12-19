@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 verify('source', root);
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kinoteka-docs-'));
 try {
-  for (const name of [...portableDocs, 'README.md', '.gitignore', 'CHANGELOG.md', 'RELEASE_NOTES_v1.2.1_STABLE.md', 'RELEASE-CHECKLIST.md']) fs.copyFileSync(path.join(root, name), path.join(temp, name));
+  for (const name of [...portableDocs, 'README.md', '.gitignore', 'CHANGELOG.md', 'RELEASE_NOTES_v1.2.2_STABLE.md', 'RELEASE-CHECKLIST.md']) fs.copyFileSync(path.join(root, name), path.join(temp, name));
   verify('portable', temp);
   verify('source', temp);
   for (const name of portableDocs) {
@@ -26,8 +26,8 @@ try {
   fs.appendFileSync(path.join(temp, 'README.md'), '\n[Missing](MISSING-DOCUMENT.md)\n');
   assert.throws(() => verify('source', temp), /Broken README link/);
   // Check wiring in the active scripts, not historical builders.
-  const build = fs.readFileSync(path.join(root, 'BUILD-RELEASE-v1.2.1.ps1'), 'utf8');
-  const make = fs.readFileSync(path.join(root, 'MAKE-FINAL-RELEASE-v1.2.1.ps1'), 'utf8');
+  const build = fs.readFileSync(path.join(root, 'BUILD-RELEASE-v1.2.2.ps1'), 'utf8');
+  const make = fs.readFileSync(path.join(root, 'MAKE-FINAL-RELEASE-v1.2.2.ps1'), 'utf8');
   for (const name of portableDocs) { assert(build.includes(`'${name}'`)); assert(make.includes(`'${name}'`)); }
   assert(build.indexOf('scripts\\verify-empty-db.js') < build.indexOf('npm run build:release'));
   assert(build.includes('scripts\\verify-release-docs.js source $PSScriptRoot'));

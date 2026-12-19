@@ -5,7 +5,7 @@ const portableDocs = ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'GITHUB_PRIVACY_RU.md
 function verify(kind, root) {
   if (!['source', 'portable'].includes(kind)) throw new Error('Expected source or portable documentation mode.');
   root = path.resolve(root);
-  const required = kind === 'source' ? [...portableDocs, 'README.md', '.gitignore', 'CHANGELOG.md', 'RELEASE_NOTES_v1.2.1_STABLE.md', 'RELEASE-CHECKLIST.md'] : portableDocs;
+  const required = kind === 'source' ? [...portableDocs, 'README.md', '.gitignore', 'CHANGELOG.md', 'RELEASE_NOTES_v1.2.2_STABLE.md', 'RELEASE-CHECKLIST.md'] : portableDocs;
   for (const file of required) {
     const target = path.join(root, file);
     if (!fs.existsSync(target) || !fs.statSync(target).isFile() || !fs.readFileSync(target, 'utf8').trim()) throw new Error(`Missing/empty release document: ${file}`);

@@ -3,7 +3,7 @@ use base64::{engine::general_purpose::STANDARD, Engine as _};
 use sha2::{Digest, Sha256};
 use serde_json::{json, Value};
 use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 const MAX_BYTES: usize = 5 * 1024 * 1024;
@@ -75,13 +75,21 @@ pub fn exists_batch(keys: Vec<String>) -> Result<Vec<bool>, String> {
     }).collect()
 }
 
+fn read_limited(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
+    let file = fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut bytes = Vec::new();
+    file.take(limit as u64 + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+    if bytes.len() > limit { return Err("Превышен размер файла постера.".into()); }
+    Ok(bytes)
+}
+
 pub fn get(key: String) -> Result<Value, String> {
     let hash = key_hash(&key)?;
     let Some((path, mime)) = poster_file(&poster_root(), &hash) else { return Ok(json!({"exists": false})); };
-    let bytes = fs::read(&path).map_err(|e| e.to_string())?;
+    let bytes = read_limited(&path, MAX_BYTES)?;
     let (_, actual) = extension_and_mime(&bytes)?;
     if actual != mime { return Err("Файл постера повреждён.".into()); }
-    let credit = fs::read(credit_file(&poster_root(), &hash)).ok().and_then(|b|serde_json::from_slice::<Value>(&b).ok());
+    let credit = read_limited(&credit_file(&poster_root(), &hash), 64 * 1024).ok().and_then(|b|serde_json::from_slice::<Value>(&b).ok());
     Ok(json!({"exists":true,"dataUrl":format!("data:{mime};base64,{}",STANDARD.encode(bytes)),"credit":credit}))
 }
 

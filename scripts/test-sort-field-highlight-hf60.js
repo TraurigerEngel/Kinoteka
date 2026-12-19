@@ -21,5 +21,5 @@ assert.match(selectJs,/select\.addEventListener\('change', \(\) => sync\(select\
 assert.equal((html.match(/id="reset"/g)||[]).length,1);
 assert.equal((html.match(/id="sort"/g)||[]).length,1);
 assert.equal((html.match(/<option value="/g)||[]).filter(Boolean).length>=13,true);
-assert.match(packageJson.scripts.verify,/test-card-title-center-hf59\.js && node scripts\/test-sort-field-highlight-hf60\.js\s*&&\s*node scripts\/test-release-v121\.js$/);
+assert.match(packageJson.scripts.verify,/test-card-title-center-hf59\.js && node scripts\/test-sort-field-highlight-hf60\.js\s*&&\s*node scripts\/test-release-v122\.js$/);
 console.log("HF60 SORT FIELD: PASS (centered label/native fallback, non-default contextual accent, reset and popup untouched)");

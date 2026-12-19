@@ -133,8 +133,8 @@ const kinotekaCategoryOrder={"Фильмы":0,"Сериалы":1,"Анимаци
 // Legacy records have no trustworthy insertion date. Keep their original position;
 // all new records carry a real persisted UTC timestamp. No guess based on release year.
 function kinotekaCompareAdded(a,b,newestFirst){
-  const av=validAddedAt(a.g.addedAt)?Date.parse(a.g.addedAt):null;
-  const bv=validAddedAt(b.g.addedAt)?Date.parse(b.g.addedAt):null;
+  const av=a.timestamp;
+  const bv=b.timestamp;
   if(av===null||bv===null){
     if(av===null&&bv===null)return newestFirst?b.i-a.i:a.i-b.i;
     return newestFirst?(av===null?1:-1):(av===null?-1:1);
@@ -151,9 +151,14 @@ async function ensurePosterSortState(){
   posterSortPending=true;
   try{
     // Return booleans only: no image bytes, no personal data upload.
-    const found=await posterInvoke('poster_exists_batch',{keys:missing});
-    if(!Array.isArray(found)||found.length!==missing.length)throw new Error('Некорректный ответ проверки постеров');
-    missing.forEach((key,i)=>{if(!posterExistsByKey.has(key))posterExistsByKey.set(key,Boolean(found[i]));});
+    for(let offset=0;offset<missing.length;offset+=500){
+      if(sort.value!=='poster-missing'||generation!==posterSortRequestId)return;
+      const batch=missing.slice(offset,offset+500);
+      const found=await posterInvoke('poster_exists_batch',{keys:batch});
+      if(!Array.isArray(found)||found.length!==batch.length||found.some(x=>typeof x!=='boolean'))
+        throw new Error('Некорректный ответ проверки постеров');
+      batch.forEach((key,i)=>{if(!posterExistsByKey.has(key))posterExistsByKey.set(key,found[i]);});
+    }
     if(generation===posterSortRequestId&&sort.value==='poster-missing'){
       sortedRowsCache=null;filteredCache=null;render();
     }
@@ -165,6 +170,14 @@ function getSortedRows(){
   const cacheKey=sortKey;
   if(sortedRowsCache&&sortedRowsCache.games===games&&sortedRowsCache.sort===cacheKey)return sortedRowsCache.rows;
   const rows=games.map((g,i)=>({g,i,name:entryNameNorm(g)}));
+  if(sortKey==='added-desc'||sortKey==='added-asc'){
+    for(const row of rows)row.timestamp=validAddedAt(row.g.addedAt)?Date.parse(row.g.addedAt):null;
+  }else if(sortKey==='poster-missing'){
+    for(const row of rows){
+      const key=kinotekaPosterKey(row.g);
+      row.posterRank=key&&posterExistsByKey.has(key)?Number(posterExistsByKey.get(key)):2;
+    }
+  }
   const byName=(a,b)=>a.name.localeCompare(b.name,'ru')||(a.i-b.i);
   const numeric=(a,b,dir,key)=>{
     const va=key(a),vb=key(b),na=Number.isFinite(va),nb=Number.isFinite(vb);
@@ -180,12 +193,7 @@ function getSortedRows(){
     if(sortKey==='category')return (kinotekaCategoryOrder[a.g.category]??99)-(kinotekaCategoryOrder[b.g.category]??99)||byName(a,b);
     if(sortKey==='favorite-first')return Number(Boolean(b.g.favorite))-Number(Boolean(a.g.favorite))||byName(a,b);
     if(sortKey==='score-missing')return Number(validScore10(a.g.score10))-Number(validScore10(b.g.score10))||byName(a,b);
-    if(sortKey==='poster-missing'){
-      const ak=kinotekaPosterKey(a.g),bk=kinotekaPosterKey(b.g);
-      const av=ak&&posterExistsByKey.has(ak)?(posterExistsByKey.get(ak)?1:0):2;
-      const bv=bk&&posterExistsByKey.has(bk)?(posterExistsByKey.get(bk)?1:0):2;
-      return av-bv||byName(a,b);
-    }
+    if(sortKey==='poster-missing')return a.posterRank-b.posterRank||byName(a,b);
     return byName(a,b);
   });
   sortedRowsCache={games,sort:cacheKey,rows};
@@ -198,6 +206,8 @@ function filtered(){const rawSearch=search.value;let q,searchWords;if(searchQuer
 const posterInvoke=window.__TAURI__?.core?.invoke;
 const posterCache=new Map();
 const posterMaxCached=40;
+const posterCacheMaxChars=32*1024*1024;
+let posterCacheChars=0;
 const posterPending=new Map();
 const posterCredits=new Map();
 const posterAutoBusy=new Set();
@@ -341,9 +351,16 @@ function applyPosterToCard(card,dataUrl){
   }else creditLink?.remove();
 }
 function posterCachePut(key,dataUrl){
+  posterCacheChars-=posterCache.get(key)?.length||0;
   posterCache.delete(key);
   posterCache.set(key,dataUrl||null);
-  if(posterCache.size>posterMaxCached)posterCache.delete(posterCache.keys().next().value);
+  posterCacheChars+=dataUrl?.length||0;
+  while(posterCache.size>posterMaxCached||posterCacheChars>posterCacheMaxChars){
+    const oldest=posterCache.keys().next().value;
+    posterCacheChars-=posterCache.get(oldest)?.length||0;
+    posterCache.delete(oldest);
+    posterCredits.delete(oldest);
+  }
 }
 function posterRefreshKey(key,dataUrl,credit=null){
   if(credit)posterCredits.set(key,credit);else posterCredits.delete(key);
@@ -364,8 +381,10 @@ async function posterLoadFor(card){
       const url=result?.exists&&typeof result.dataUrl==='string'?result.dataUrl:null;
       // A user may select/replace a poster while a previous disk read is pending.
       // Never let that older result overwrite the new selection.
-      if(result?.credit)posterCredits.set(key,result.credit);
-      if(!posterCache.has(key))posterCachePut(key,url);
+      if(!posterCache.has(key)){
+        if(result?.credit)posterCredits.set(key,result.credit);
+        posterCachePut(key,url);
+      }
       return posterCache.get(key);
     }).catch(err=>{console.warn('[Kinoteka] Не удалось прочитать постер:',err);return null;})
       .finally(()=>posterPending.delete(key));
@@ -856,8 +875,6 @@ if(kinotekaCardGrid){
       try{
         if(!posterInvoke)throw new Error('Хранилище постеров недоступно.');
         await posterInvoke('poster_remove',{key});
-        posterExistsByKey.set(key,false);
-        if(sort.value==='poster-missing'){sortedRowsCache=null;filteredCache=null;currentPage=1;queueMicrotask(()=>render());}
         posterRefreshKey(key,null);
         toastMsg('Постер удалён.','success');
       }catch(error){toastMsg('Не удалось удалить постер: '+String(error?.message||error),'error');}
@@ -920,6 +937,28 @@ function renderPagination(totalPages){
   pagination.innerHTML=`<button type="button" class="pageBtn pageFirst" data-page="1" ${currentPage===1?'disabled':''} aria-label="Первая страница" ><span class="pageIcon" aria-hidden="true">${lucideSvg('chevrons-left',{size:18})}</span></button><button type="button" class="pageBtn pagePrev" data-page="${currentPage-1}" ${currentPage===1?'disabled':''} aria-label="Предыдущая страница" ><span class="pageIcon" aria-hidden="true">${lucideSvg('chevron-left',{size:18})}</span></button><span class="pageIndicator"><span class="pageCurrent">${currentPage}</span><span class="pageSeparator">/</span><span class="pageTotal">${totalPages}</span></span><button type="button" class="pageBtn pageNext" data-page="${currentPage+1}" ${currentPage===totalPages?'disabled':''} aria-label="Следующая страница" ><span class="pageIcon" aria-hidden="true">${lucideSvg('chevron-right',{size:18})}</span></button><button type="button" class="pageBtn pageLast" data-page="${totalPages}" ${currentPage===totalPages?'disabled':''} aria-label="Последняя страница" ><span class="pageIcon" aria-hidden="true">${lucideSvg('chevrons-right',{size:18})}</span></button>`;
 }
 
+// HF70: time-based pagination motion, interrupted by manual navigation.
+let pageScrollFrame=null;
+function stopPageScroll(){
+  if(pageScrollFrame!==null)cancelAnimationFrame(pageScrollFrame);
+  pageScrollFrame=null;
+}
+function scrollPageTo(target){
+  stopPageScroll();
+  const from=window.scrollY, distance=target-from;
+  if(Math.abs(distance)<1)return;
+  const start=performance.now();
+  function step(now){
+    const t=Math.max(0,Math.min(1,(now-start)/260));
+    window.scrollTo({top:from+distance*(1-(1-t)**3),behavior:'instant'});
+    pageScrollFrame=t<1?requestAnimationFrame(step):null;
+  }
+  pageScrollFrame=requestAnimationFrame(step);
+}
+for(const type of ['wheel','touchstart','pointerdown','keydown','resize','blur']){
+  window.addEventListener(type,stopPageScroll,{passive:true,capture:true});
+}
+
 pagination.addEventListener("click",e=>{
   const btn=e.target.closest(".pageBtn:not([disabled])");
   if(!btn || !pagination.contains(btn))return;
@@ -930,7 +969,7 @@ pagination.addEventListener("click",e=>{
     // After pagination, keep the fixed title bar visible and place the search field at the top of the content area.
     const topInset=Math.max(0,parseFloat(getComputedStyle(document.body).paddingTop)||0);
     const target=Math.max(0,window.scrollY+searchEl.getBoundingClientRect().top-topInset-6);
-    window.scrollTo({top:target,behavior:'smooth'});
+    scrollPageTo(target);
   }
 });
 
@@ -1099,7 +1138,7 @@ statCards.forEach(card=>{
 }
 
 function triggerRowShine(row){
-  if(!row || !tbody.contains(row) || !tableWrap || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)return;
+  if(!row || !tbody.contains(row) || !tableWrap)return;
   tableWrap.querySelectorAll(".row-shine-js-layer").forEach(node=>node.remove());
   const rowRect=row.getBoundingClientRect();
   const wrapRect=tableWrap.getBoundingClientRect();
@@ -1225,8 +1264,7 @@ function animateContextDelete(row,index){
 
   row.classList.add("row-context-delete");
   const cells=[...row.children];
-  const reduceMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const duration=reduceMotion?120:680;
+  const duration=680;
   const animations=cells.map((cell)=>cell.animate(
     [
       {opacity:1,transform:"scaleY(1)",filter:"none"},

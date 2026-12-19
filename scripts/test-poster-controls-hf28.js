@@ -17,7 +17,7 @@ assert.match(fin,/\.kinoteka-film-card:hover,[\s\S]*?transform:translateY\(-4px\
 assert.match(fin,/\.kinoteka-film-card:hover \.kinoteka-card-poster,[\s\S]*?transform:none!important/);
 assert.match(fin,/\.kinoteka-film-card:hover \.kinoteka-poster-choose,[\s\S]*?transform:none!important/);
 assert.match(fin,/kinoteka-poster-menu\[hidden\]/);
-assert.match(fin,/@media\(prefers-reduced-motion:reduce\)/);
+assert.doesNotMatch(fin,/prefers-reduced-motion/i);
 // Real poster pipeline: local-only, MIME validation, and no remote URL fetching.
 const code=js.slice(js.indexOf('const posterAllowedTypes='),js.indexOf('function closePosterPasteDialog('));
 const tests={calls:[],toasts:[]};

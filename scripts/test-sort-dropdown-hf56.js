@@ -20,6 +20,6 @@ assert.match(block[1],/padding:5px 4px 5px 5px/);
 assert.match(css,/\.kinoteka-select-menu-sort::-webkit-scrollbar\{width:5px;height:5px\}/);
 assert.match(js,/if \(select\.id === 'sort'\) return 'sort';/);
 assert.equal((html.match(/id="reset"/g)||[]).length,1,'Reset button must be preserved');
-assert.match(pkg.scripts.verify,/test-sort-dropdown-hf56\.js\s*&&\s*node scripts\/test-sort-save-hf57\.js\s*&&\s*node scripts\/test-hf58-data-sort.js\s*&&\s*node scripts\/test-card-title-center-hf59.js\s*&&\s*node scripts\/test-sort-field-highlight-hf60.js\s*&&\s*node scripts\/test-release-v121\.js$/);
+assert.match(pkg.scripts.verify,/test-sort-dropdown-hf56\.js\s*&&\s*node scripts\/test-sort-save-hf57\.js\s*&&\s*node scripts\/test-hf58-data-sort.js\s*&&\s*node scripts\/test-card-title-center-hf59.js\s*&&\s*node scripts\/test-sort-field-highlight-hf60.js\s*&&\s*node scripts\/test-release-v122\.js$/);
 // This test intentionally changes no reset button or any toolbar CSS.
 console.log('HF56 SORT MENU: PASS (8 complete 29px rows, snap-aligned scrolling, reset untouched)');

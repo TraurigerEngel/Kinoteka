@@ -56,13 +56,31 @@
   }
 
   async function flushPersistence() {
-    await persistenceQueue;
+    let pending;
+    do {
+      pending = persistenceQueue;
+      await pending;
+    } while (pending !== persistenceQueue);
     if (persistenceError) throw persistenceError;
   }
 
   async function flushBeforeLeave() {
-    try { await flushPersistence(); return true; }
-    catch { return false; }
+    try {
+      if (typeof saveUITimer !== 'undefined' && saveUITimer !== null) {
+        clearTimeout(saveUITimer);
+        saveUITimer = null;
+        if (!saveUI()) return false;
+      }
+      await flushPersistence();
+      return true;
+    }
+    catch {
+      const confirmed = await window.KinotekaDialog?.confirm?.(
+        'Последнее сохранение завершилось ошибкой. Закрыть Кинотеку без повторной попытки?',
+        {title:'Ошибка сохранения',type:'danger',okText:'Закрыть без сохранения',cancelText:'Остаться'}
+      );
+      return confirmed === true;
+    }
   }
 
   async function copyText(text) {
@@ -99,48 +117,14 @@
     const host = document.getElementById('kinotekaCustomTitlebar');
     const shadow = host?.shadowRoot;
     if (!shadow?.querySelector('.bar')) {
-      return Promise.reject(new Error('Early titlebar was not initialized.'));
+      throw new Error('Early titlebar was not initialized.');
     }
     const q = selector => shadow.querySelector(selector);
     q('.min').onclick = () => invoke('window_minimize');
     q('.close').onclick = async () => { if (await flushBeforeLeave()) invoke('window_close'); };
-    const stylesheet = q('link[rel="stylesheet"]');
-    return new Promise(resolve => {
-      let settled = false;
-      const done = () => {
-        if (settled) return;
-        settled = true;
-        resolve();
-      };
-      stylesheet?.addEventListener('load', done, {once:true});
-      stylesheet?.addEventListener('error', done, {once:true});
-      queueMicrotask(() => {
-        try { if (stylesheet?.sheet) done(); } catch {}
-      });
-      window.setTimeout(done, 750);
-    });
   }
 
-  function waitForFrontendReady(timeoutMs = 2500) {
-    if (!document.documentElement.classList.contains('app-loading')) return Promise.resolve();
-    return new Promise(resolve => {
-      let settled = false;
-      const done = () => {
-        if (settled) return;
-        settled = true;
-        observer.disconnect();
-        resolve();
-      };
-      const observer = new MutationObserver(() => {
-        if (!document.documentElement.classList.contains('app-loading')) done();
-      });
-      observer.observe(document.documentElement, {attributes:true, attributeFilter:['class']});
-      window.setTimeout(done, timeoutMs);
-    });
-  }
-
-  // Tauri creates the maximized window visible. No native show/maximize IPC.
-  // The static splash remains opaque until the frontend readiness barrier.
+  // Fetch scripts via HTML preload, execute in dependency order.
   function loadScript(src) {
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
@@ -156,7 +140,7 @@
   }
 
   function validArray(raw) {
-    const value = JSON.parse(String(raw || '[]'));
+    const value = JSON.parse(String(raw));
     if (!Array.isArray(value)) throw new Error('Некорректные данные.');
     return value;
   }
@@ -180,10 +164,12 @@
   }
 
   function makeDatabase(seed) {
-    let state = (() => {
-      try { return JSON.parse(String(seed.state || '{}')); }
-      catch { return {items:[], favorites:[], trash:[]}; }
-    })();
+    let state = JSON.parse(String(seed.state));
+    if (![state?.items, state?.favorites, state?.trash].every(Array.isArray)) {
+      throw new Error('В базе отсутствуют обязательные списки Кинотеки.');
+    }
+    let revision = seed.revision;
+    let writing = false;
     let uiRaw = seed.ui == null ? null : String(seed.ui);
 
     const validScore10 = n => Number.isInteger(n) && n >= 1 && n <= 10;
@@ -250,13 +236,23 @@
     };
     const out = () => resultState(JSON.stringify(normalizeGames()), JSON.stringify(normalizeTrash()));
 
-    const commitDestructive = async (nextState, reason) => {
-      const result = await queuePersistence(() => invoke('persist_movies_state', {
-        state:JSON.stringify(nextState), ui:uiRaw, reason
-      }));
-      if (!result?.ok) throw new Error(result?.error || 'SQLite persistence was not confirmed.');
-      state = nextState;
-      return out();
+    const commitDestructive = async (nextState, reason, returnLists = true) => {
+      if (writing) throw new Error('Дождитесь сохранения предыдущего изменения и повторите действие.');
+      writing = true;
+      try {
+        const result = await queuePersistence(async () => {
+          const saved = await invoke('persist_movies_state', {
+            state:JSON.stringify(nextState), ui:uiRaw, reason, expectedRevision:revision
+          });
+          if (!saved?.ok) throw new Error(saved?.error || 'SQLite persistence was not confirmed.');
+          return saved;
+        });
+        revision = result.revision;
+        state = nextState;
+        return returnLists ? out() : {ok:true};
+      } finally {
+        writing = false;
+      }
     };
 
     // Import metadata is stored alongside the existing v1 state payload. Existing
@@ -434,7 +430,7 @@
             films:(list.films||[]).map(x=>mapKeys.get(`фильмы\u0000${x}`)).filter(Boolean)});
         }
         copy.letterboxd={schema:2,importedAt:new Date().toISOString(),records,skipped,lists:[...listBySlug.values()]};
-        await commitDestructive(copy,'Импорт Letterboxd — резервная копия перед изменениями');
+        await commitDestructive(copy,'Импорт Letterboxd — резервная копия перед изменениями', false);
         return {ok:true,...preview,rows:undefined,local:undefined};
       } catch(error){return {ok:false,error:String(error?.message||error)};}
     };
@@ -457,7 +453,7 @@
         try {
           const games = validArray(raw);
           const nextState = stateFromGamesOn(state, games, normalizeTrash());
-          await commitDestructive(nextState, 'Изменён список Кинотеки');
+          await commitDestructive(nextState, 'Изменён список Кинотеки', false);
           return {ok:true};
         } catch (error) {
           return {ok:false,error:String(error?.message || error)};
@@ -481,7 +477,7 @@
         if (index < 0) return {ok:false,error:'Запись не найдена.'};
         const [item] = games.splice(index,1);
         const trash = normalizeTrash();
-        trash.push({...item,id:Math.max(0,...trash.map(x=>Number(x.id)||0))+1});
+        trash.push({...item,id:trash.reduce((max,x)=>Math.max(max,Number(x.id)||0),0)+1});
         try { return await commitDestructive(stateFromGamesOn(state,games,trash),'Запись Кинотеки перемещена в корзину'); }
         catch (error) { return {ok:false,error:String(error?.message||error)}; }
       },
@@ -512,34 +508,100 @@
     };
   }
 
+  async function waitForStableFrame() {
+    const frame = () => new Promise(resolve => window.requestAnimationFrame(resolve));
+    await frame();
+    const bounds = () => [innerWidth, innerHeight, window.screenX, window.screenY,
+      window.devicePixelRatio, document.hasFocus?.()].join('|');
+    let last = bounds(), stable = 0;
+    for (let i = 0; i < 6; i++) {
+      await frame();
+      const current = bounds();
+      stable = current === last ? stable + 1 : 0;
+      if (stable >= 2) break;
+      last = current;
+    }
+  }
+
+  // Only for a shown, DWM-cloaked window. A suspended WebView must
+  // still build the table before the native recovery path uncovers it.
+  function syncViewport(width) {
+    return new Promise(resolve => {
+      let frames = 0, finished = false, previous;
+      const finish = () => {
+        finished = true;
+        clearTimeout(rescue);
+        resolve();
+      };
+      const rescue = setTimeout(finish, 250);
+      const sample = () => {
+        if (finished) return;
+        const scale = window.devicePixelRatio || 1;
+        const actual = Math.round(innerWidth * scale);
+        const size = [innerWidth, innerHeight, scale, window.screenX, window.screenY].join('|');
+        if ((size === previous && (!width || Math.abs(actual - width) <= Math.ceil(scale))) ||
+            ++frames >= 8) return finish();
+        previous = size;
+        window.requestAnimationFrame(sample);
+      };
+      sample();
+    });
+  }
+
   async function boot() {
     const seed = await invoke('library_state');
     window.kinotekaDatabase = makeDatabase(seed);
     for (const file of ['core.js','games.js','trash.js','runtime.js','shared/library-integration-ui.js']) await loadScript(file);
   }
 
-  // Tauri's initial visible+maximized window already displays the static splash.
-  // Wait for the titlebar stylesheet, then finish SQLite + fonts behind the cover.
-  // Do NOT call show(), maximize(), focus() or any deferred native reveal here.
+  // Measure the final layout before showing the window. Hidden WebView2
+  // documents may suspend requestAnimationFrame, so do not wait for a frame.
+  async function prepareFirstLayout() {
+    if (document.fonts?.load) {
+      await Promise.allSettled([400,500,600,700].map(weight =>
+        document.fonts.load(weight + ' 16px "Inter"', 'Кинотека')));
+    }
+    void document.documentElement.offsetWidth;
+  }
+
   const start = async () => {
-    const titlebarReady = installTitlebar();
+    let staged = false;
     try {
-      await titlebarReady;
+      installTitlebar();
       await boot();
-      await waitForFrontendReady();
-      if (document.documentElement.classList.contains('app-loading')) {
-        throw new Error('Library render did not complete before splash handoff.');
+      try {
+        const width = await invoke('prepare_viewport');
+        staged = typeof width === 'number';
+        if (staged) await syncViewport(width);
+      } catch (error) {
+        console.error('[Kinoteka] viewport preparation failed', error);
       }
+      window.initializeKinotekaLibrary();
+      document.documentElement.classList.remove('app-loading');
+      await prepareFirstLayout();
+      window.kinotekaStartup.markReady();
     } catch (error) {
       console.error('[Kinoteka] bootstrap failed', error);
       const box = document.createElement('div');
+      box.id = 'kinotekaStartupError';
+      box.setAttribute('role','alert');
       box.textContent = `Не удалось загрузить Кинотеку: ${error}`;
       Object.assign(box.style,{padding:'80px 32px',color:'#fff',font:'16px Inter,system-ui'});
+      Object.assign(box.style,{position:'fixed',inset:'0',background:'#020203',zIndex:'2147483647'});
+      const close = document.createElement('button');
+      close.textContent = 'Закрыть';
+      close.onclick = () => invoke('window_close');
+      box.append(document.createElement('br'),close);
       document.body.appendChild(box);
-      document.documentElement.classList.remove('app-loading');
     } finally {
-      await titlebarReady;
-      window.kinotekaStartup.markReady();
+      // The error screen must be visible even when SQLite or a script fails.
+      try {
+        if (staged || await invoke('present_library')) {
+          try { await waitForStableFrame(); }
+          finally { await invoke('reveal_library'); }
+        }
+      }
+      catch (error) { console.error('[Kinoteka] first presentation failed', error); }
     }
   };
 

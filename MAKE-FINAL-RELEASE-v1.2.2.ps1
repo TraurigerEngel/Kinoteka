@@ -48,9 +48,9 @@ function Expand-ZipToDirectory {
   [System.IO.Compression.ZipFile]::ExtractToDirectory($ZipPath, $DestinationDir)
 }
 
-$releaseName = 'Kinoteka_Standalone_v1.2.1_Stable'
+$releaseName = 'Kinoteka_Standalone_v1.2.2_Stable'
 $portable = Join-Path $PSScriptRoot ('Release\' + $releaseName)
-$artifacts = Join-Path $PSScriptRoot 'Artifacts\Kinoteka_v1.2.1_Stable'
+$artifacts = Join-Path $PSScriptRoot 'Artifacts\Kinoteka_v1.2.2_Stable'
 $portableZip = Join-Path $artifacts ($releaseName + '_Portable.zip')
 $sourceZip = Join-Path $artifacts ($releaseName + '_Source.zip')
 $sourceStage = Join-Path $PSScriptRoot '.stable-v121-release-source-stage'
@@ -59,10 +59,10 @@ $sourceVerifyStage = Join-Path $PSScriptRoot '.stable-v121-release-source-verify
 
 if (Test-Path -LiteralPath $artifacts) { throw 'Artifacts directory already exists. Refusing to overwrite archives. Use a fresh source folder.' }
 if (Test-Path -LiteralPath $portable) { throw 'Release directory already exists. Refusing to overwrite SQLite. Use a fresh source folder.' }
-Write-Host '=== KINOTEKA STANDALONE v1.2.1 STABLE / FINAL RELEASE ===' -ForegroundColor Magenta
+Write-Host '=== KINOTEKA STANDALONE v1.2.2 STABLE / FINAL RELEASE ===' -ForegroundColor Magenta
 
-& (Join-Path $PSScriptRoot 'BUILD-RELEASE-v1.2.1.ps1') -SkipNpmCi
-if ($LASTEXITCODE -ne 0) { throw "BUILD-RELEASE-v1.2.1 failed: $LASTEXITCODE" }
+& (Join-Path $PSScriptRoot 'BUILD-RELEASE-v1.2.2.ps1') -SkipNpmCi
+if ($LASTEXITCODE -ne 0) { throw "BUILD-RELEASE-v1.2.2 failed: $LASTEXITCODE" }
 
 New-Item -ItemType Directory -Path $artifacts -Force | Out-Null
 foreach ($tmp in @($sourceStage,$verifyStage,$sourceVerifyStage)) {
@@ -95,10 +95,10 @@ foreach ($dir in @('src','icons','gen')) {
 $rootFiles = @(
   '.gitignore','package.json','package-lock.json',
   'BUILD-DEV.cmd','BUILD-DEV.ps1',
-  'BUILD-RELEASE-v1.2.1.ps1','MAKE-FINAL-RELEASE-v1.2.1.ps1',
-  'BUILD-RELEASE-v1.2.1.cmd','MAKE-FINAL-RELEASE-v1.2.1.cmd',
+  'BUILD-RELEASE-v1.2.2.ps1','MAKE-FINAL-RELEASE-v1.2.2.ps1',
+  'BUILD-RELEASE-v1.2.2.cmd','MAKE-FINAL-RELEASE-v1.2.2.cmd',
   'START-HERE.txt','README.md','CHANGELOG.md',
-  'RELEASE_NOTES_v1.2.1_STABLE.md','RELEASE-CHECKLIST.md',
+  'RELEASE_NOTES_v1.2.2_STABLE.md','RELEASE-CHECKLIST.md',
   'LICENSE','THIRD_PARTY_NOTICES.md','GITHUB_PRIVACY_RU.md','README-PORTABLE.txt'
 )
 foreach ($file in $rootFiles) {
@@ -138,10 +138,10 @@ if ($exeHash -ne $reextractedExeHash) { throw 'EXE hash mismatch after ZIP re-ex
 
 $meta = [ordered]@{
   product = 'Kinoteka Standalone'
-  version = '1.2.1'
+  version = '1.2.2'
   channel = 'Stable'
   packaging_revision = 2
-  release = 'v1.2.1 Stable (HF60)'
+  release = 'v1.2.2 Stable (HF70)'
   generated_at = (Get-Date).ToString('o')
   portable_sha256 = $portableHash
   source_sha256 = $sourceHash

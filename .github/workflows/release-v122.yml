@@ -1,0 +1,39 @@
+name: Kinoteka 1.2.2 Windows release
+on:
+  push:
+    branches: [release/v1.2.2]
+    paths: ['.github/workflows/release-v122.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: kinoteka-v122
+jobs:
+  release:
+    if: github.repository == 'TraurigerEngel/Kinoteka' && github.ref == 'refs/heads/release/v1.2.2'
+    runs-on: windows-2022
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+      - name: Prepare clean database
+        run: |
+          if (Test-Path data/kinoteka.sqlite3) { throw 'Unexpected working database' }
+          New-Item -ItemType Directory -Force data | Out-Null
+          Copy-Item seed-data/kinoteka.sqlite3 data/kinoteka.sqlite3
+          node scripts/verify-empty-db.js
+      - run: npm ci --ignore-scripts --include=dev --include=optional --no-audit --no-fund
+      - run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
+      - run: cargo test --locked --offline --manifest-path src-tauri/Cargo.toml --lib
+      - name: Build and verify both ZIPs
+        run: ./MAKE-FINAL-RELEASE-v1.2.2.ps1
+      - name: Publish new release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $dest='Artifacts/Kinoteka_v1.2.2_Stable'
+          $files=@('Kinoteka_Standalone_v1.2.2_Stable_Portable.zip','Kinoteka_Standalone_v1.2.2_Stable_Source.zip','SHA256SUMS.txt','RELEASE-METADATA.json') | ForEach-Object { (Get-Item "$dest/$_" -ErrorAction Stop).FullName }
+          gh release create v1.2.2 @files --target $env:GITHUB_SHA --title 'Кинотека v1.2.2 Stable (HF70)' --notes-file RELEASE_NOTES_v1.2.2_STABLE.md

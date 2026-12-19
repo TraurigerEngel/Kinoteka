@@ -2,7 +2,6 @@
 (() => {
   const MOTION = Object.freeze({ openMs: 280, closeMs: 260 });
   const controllers = new Map();
-  const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const FOCUSABLE = 'button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])';
   const openControllers = () => [...controllers.values()].filter(c => c.isOpen());
   const updateLock = () => {
@@ -51,7 +50,7 @@
           }
           previousFocus = null;
         };
-        if (immediate || prefersReducedMotion()) finish();
+        if (immediate) finish();
         else closeTimer = setTimeout(finish, MOTION.closeMs);
       },
       toggle() { controller.isOpen() ? controller.close() : controller.open(); }
@@ -143,7 +142,6 @@
         layer.remove();
         resolvePromise(value);
       };
-      if(prefersReducedMotion()){ complete(); return; }
       layer.classList.add('closing');
       setTimeout(complete,MOTION.closeMs);
     };

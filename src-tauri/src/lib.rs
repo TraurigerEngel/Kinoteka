@@ -5,12 +5,16 @@ use serde_json::{json, Value};
 use tauri::{Manager, WebviewWindow};
 
 #[tauri::command]
-fn library_state() -> Result<Value, String> { storage::read_state() }
+fn library_state() -> Result<Value, String> {
+    storage::ensure_database()?;
+    storage::read_state()
+}
 
 #[tauri::command]
-fn persist_movies_state(state: String, ui: Option<String>, reason: Option<String>) -> Result<Value, String> {
-    storage::persist_movies(&state, ui.as_deref(), reason.as_deref().unwrap_or("Изменено состояние Кинотеки"), true)?;
-    Ok(json!({"ok":true}))
+fn persist_movies_state(state: String, ui: Option<String>, reason: Option<String>, expected_revision: String) -> Result<Value, String> {
+    let revision = expected_revision.parse::<i64>().map_err(|e| e.to_string())?;
+    storage::persist_movies(&state, ui.as_deref(), reason.as_deref().unwrap_or("Изменено состояние Кинотеки"), revision)?;
+    Ok(json!({"ok":true,"revision":(revision + 1).to_string()}))
 }
 
 #[tauri::command]
@@ -69,6 +73,82 @@ fn poster_clipboard_set(key: String) -> Result<Value, String> {
         let _ = key;
         Err("Чтение буфера доступно только в Windows.".into())
     }
+}
+
+// HF65: only the initial launch can reveal the window. An import reload
+// must never restore a minimized window or steal focus.
+static STARTUP_SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+static CLOAKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[tauri::command]
+fn reveal_library(window: WebviewWindow) {
+    #[cfg(windows)]
+    if CLOAKED.swap(false, std::sync::atomic::Ordering::AcqRel) {
+        if taskbar_autohide::cloak(&window, false) {
+            // Some systems reject activation while cloaked.
+            if !window.is_focused().unwrap_or(false) {
+                let _ = window.set_focus();
+            }
+        } else {
+            CLOAKED.store(true, std::sync::atomic::Ordering::Release);
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = window;
+}
+
+#[tauri::command]
+fn present_library(window: WebviewWindow) -> Result<bool, String> {
+    stage_window(window, false)
+}
+
+#[tauri::command]
+fn prepare_viewport(window: WebviewWindow) -> Result<Option<u32>, String> {
+    if !stage_window(window.clone(), true)? { return Ok(None); }
+    Ok(Some(window.inner_size().map(|size| size.width).unwrap_or(0)))
+}
+
+fn stage_window(window: WebviewWindow, require_cloak: bool) -> Result<bool, String> {
+    use std::sync::atomic::Ordering;
+    #[cfg(not(windows))]
+    if require_cloak { return Ok(false); }
+    if STARTUP_SHOWN.swap(true, Ordering::AcqRel) { return Ok(false); }
+    #[cfg(windows)]
+    {
+        let hidden = taskbar_autohide::cloak(&window, true);
+        if require_cloak && !hidden {
+            STARTUP_SHOWN.store(false, Ordering::Release);
+            return Ok(false);
+        }
+        CLOAKED.store(hidden, Ordering::Release);
+        taskbar_autohide::apply(&window);
+    }
+    if let Err(error) = window.show() {
+        reveal_library(window);
+        STARTUP_SHOWN.store(false, Ordering::Release);
+        return Err(error.to_string());
+    }
+    if CLOAKED.load(Ordering::Acquire) {
+        // Complete activation and taskbar geometry before sampling the WebView.
+        if !window.is_focused().unwrap_or(false) {
+            let _ = window.set_focus();
+        }
+        #[cfg(windows)]
+        taskbar_autohide::apply(&window);
+        // Recovery only if WebView2 suspends frames or IPC fails.
+        let rescue = window.clone();
+        if std::thread::Builder::new().spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(750));
+            if CLOAKED.load(Ordering::Acquire) {
+                let pending = rescue.clone();
+                let _ = rescue.run_on_main_thread(move || reveal_library(pending));
+            }
+        }).is_ok() { return Ok(true); }
+        reveal_library(window.clone());
+    }
+    let _ = window.set_focus();
+    Ok(false)
 }
 
 #[tauri::command]
@@ -330,6 +410,14 @@ mod taskbar_autohide {
         })
     }
 
+    pub fn cloak(window: &WebviewWindow, hidden: bool) -> bool {
+        const DWMWA_CLOAK: u32 = 13;
+        let Ok(native) = window.hwnd() else { return false; };
+        let value = hidden as i32;
+        unsafe { DwmSetWindowAttribute(native.0 as *mut c_void, DWMWA_CLOAK,
+            (&value as *const i32).cast(), size_of::<i32>() as u32) >= 0 }
+    }
+
     pub fn apply(window: &WebviewWindow) {
         // Temporary A/B fallback without reinstalling or changing files:
         // $env:KINOTEKA_TASKBAR_MODE='legacy'; & '...\Kinoteka.exe'
@@ -388,19 +476,28 @@ mod taskbar_autohide {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            if let Err(error) = storage::ensure_database() {
-                eprintln!("[Kinoteka] database recovery warning: {error}");
-            }
             if let Some(window) = app.get_webview_window("main") {
+                // Recovery only. Never hold the normal startup path on a timer.
+                let rescue = window.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(12));
+                    if CLOAKED.load(std::sync::atomic::Ordering::Acquire) || !STARTUP_SHOWN.load(std::sync::atomic::Ordering::Acquire) {
+                        let pending = rescue.clone();
+                        let _ = rescue.run_on_main_thread(move || {
+                            let _ = present_library(pending.clone());
+                            reveal_library(pending);
+                        });
+                    }
+                });
                 #[cfg(windows)]
                 {
                     configure_windows_webview(&window);
-                    taskbar_autohide::apply(&window);
+
                     // The Win32 inset survives normal drawing but may be reset
                     // by the OS after a minimize/restore or display change.
                     let observed = window.clone();
                     window.on_window_event(move |event| {
-                        if matches!(event,
+                        if STARTUP_SHOWN.load(std::sync::atomic::Ordering::Acquire) && matches!(event,
                             tauri::WindowEvent::Focused(true) | tauri::WindowEvent::Resized(_)) {
                             taskbar_autohide::apply(&observed);
                         }
@@ -412,7 +509,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             library_state, persist_movies_state, persist_movies_ui,
             poster_get, poster_exists_batch, poster_set, poster_remove, poster_clipboard_set,
-            window_minimize, window_close
+            window_minimize, window_close, present_library, reveal_library, prepare_viewport
         ])
         .run(tauri::generate_context!())
         .expect("error while running Kinoteka Standalone");

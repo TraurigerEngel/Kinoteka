@@ -18,7 +18,7 @@
         "shadow": false,
         "zoomHotkeysEnabled": false,
         "limitNavigationsToAppBoundDomains": true,
-        "visible": true,
+        "visible": false,
         "center": true
       }
     ],
@@ -41,5 +41,5 @@
       }
     }
   },
-  "version": "1.2.1"
+  "version": "1.2.2"
 }

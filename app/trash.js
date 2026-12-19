@@ -29,106 +29,74 @@ function applyDatabaseState(state){
   filteredCache=null;sortedRowsCache=null;
 }
 
-let trashDeactivationTimer=null;
-let trashActivationTimer=null;
-let trashVisualState={count:null};
 let trashIndicatorHydrating=true;
+let trashCount=null;
+let trashTimer=null;
+let trashEvents=null;
+let trashBusy=false;
 const TRASH_PHASE_MS=1040;
 const TRASH_BUTTON_FADE_MS=980;
 
-function clearTrashAnimationTimers(){
-  if(trashDeactivationTimer){clearTimeout(trashDeactivationTimer);trashDeactivationTimer=null;}
-  if(trashActivationTimer){clearTimeout(trashActivationTimer);trashActivationTimer=null;}
-}
-function resetTrashMotionClasses(btn){
-  btn.classList.remove('trash-activate','trash-deactivate','trash-transition-in','trash-transition-out','trash-dot-enter','trash-dot-exit','trash-fade-out');
-}
-function finalizeTrashInactive(){
-  const btn=$("trashData");if(!btn)return;
-  clearTrashAnimationTimers();
-  resetTrashMotionClasses(btn);
-  btn.classList.remove('has-items');
-  btn.disabled=true;
-  btn.setAttribute('aria-label','Корзина пуста');
-  trashVisualState.count=0;
+function resetTrashMotion(btn){
+  clearTimeout(trashTimer);
+  trashEvents?.abort();
+  trashEvents=null;
+  btn.classList.remove('trash-transition-in','trash-transition-out','trash-dot-enter','trash-dot-exit','trash-fade-out');
 }
 function animateTrashDeactivation(){
-  const btn=$("trashData");if(!btn)return;
-  clearTrashAnimationTimers();
-  btn.disabled=false;
-  resetTrashMotionClasses(btn);
+  const btn=$("trashData");
+  resetTrashMotion(btn);
   btn.classList.add('has-items','trash-transition-out','trash-dot-exit');
-
-  const startButtonFade=()=>{
+  const controller=trashEvents=new AbortController();
+  const options={signal:controller.signal};
+  function finish(){
+    if(controller.signal.aborted || readTrash().length)return;
+    resetTrashMotion(btn);
+    btn.classList.remove('has-items');
+    btn.disabled=true;
+  }
+  function fade(){
+    if(controller.signal.aborted || btn.classList.contains('trash-fade-out'))return;
+    clearTimeout(trashTimer);
     btn.classList.remove('trash-dot-exit');
     btn.classList.add('trash-fade-out');
-    const onEnd=(e)=>{
-      if(e.propertyName!=='opacity' && e.propertyName!=='background-color' && e.propertyName!=='border-color')return;
-      btn.removeEventListener('transitionend',onEnd);
-      finalizeTrashInactive();
-    };
-    btn.addEventListener('transitionend',onEnd);
-    trashDeactivationTimer=setTimeout(()=>{
-      btn.removeEventListener('transitionend',onEnd);
-      finalizeTrashInactive();
-    },TRASH_BUTTON_FADE_MS+180);
-  };
-
-  btn.addEventListener('animationend',function onDotEnd(e){
-    if(e.animationName!=='trashDotAppearV849')return;
-    btn.removeEventListener('animationend',onDotEnd);
-    startButtonFade();
-  },{once:false});
+    btn.addEventListener('transitionend',e=>{
+      if(e.target===btn && e.propertyName==='opacity' && !e.pseudoElement)finish();
+    },options);
+    trashTimer=setTimeout(finish,TRASH_BUTTON_FADE_MS+120);
+  }
+  btn.addEventListener('animationend',e=>{
+    if(e.animationName==='trashDotAppearV849' && e.target===btn.querySelector('.trash-button-icon'))fade();
+  },options);
+  trashTimer=setTimeout(fade,TRASH_PHASE_MS+120);
 }
 function animateTrashActivation(){
-  const btn=$("trashData");if(!btn)return;
-  clearTrashAnimationTimers();
-  btn.disabled=false;
-  resetTrashMotionClasses(btn);
-  // Phase 1: smoothly enter the active button state with no dot yet.
+  const btn=$("trashData");
+  resetTrashMotion(btn);
   btn.classList.add('has-items','trash-transition-in');
-  trashActivationTimer=setTimeout(()=>{
+  trashTimer=setTimeout(()=>{
     btn.classList.remove('trash-transition-in');
     btn.classList.add('trash-dot-enter');
-    trashActivationTimer=setTimeout(()=>{
-      btn.classList.remove('trash-dot-enter');
-      trashVisualState.count=readTrash().length;
-    },TRASH_PHASE_MS);
+    trashTimer=setTimeout(()=>resetTrashMotion(btn),TRASH_PHASE_MS);
   },TRASH_PHASE_MS);
 }
-function updateTrashIndicator(previousCount=trashVisualState.count){
+function updateTrashIndicator(){
   const btn=$("trashData");if(!btn)return;
   const count=readTrash().length;
-  if(trashIndicatorHydrating){
-    clearTrashAnimationTimers();
-    resetTrashMotionClasses(btn);
-    if(count===0){
-      btn.classList.remove('has-items');
-      btn.disabled=true;
-      btn.setAttribute('aria-label','Корзина пуста');
-        }else{
-      btn.classList.add('has-items');
-      btn.disabled=false;
-      btn.setAttribute('aria-label',`Корзина, записей: ${count}`);
-      btn.removeAttribute('title');
-    }
-    trashVisualState.count=count;
-    return;
-  }
-  if(count===0){
-    if(previousCount>0 && btn.classList.contains('has-items')){
-      animateTrashDeactivation();
-    }else if(!btn.classList.contains('trash-transition-out')){
-      finalizeTrashInactive();
-    }
-  }else{
-    const hadItems=btn.classList.contains('has-items');
+  const previous=trashCount;
+  trashCount=count;
+  btn.setAttribute('aria-label',count?`Корзина, записей: ${count}`:'Корзина пуста');
+  btn.setAttribute('aria-disabled',String(!count));
+  btn.removeAttribute('title');
+  if(trashIndicatorHydrating || previous===null){
+    resetTrashMotion(btn);
+    btn.classList.toggle('has-items',count>0);
+    btn.disabled=!count;
+  }else if(count){
     btn.disabled=false;
-    btn.setAttribute('aria-label',`Корзина, записей: ${count}`);
-    btn.removeAttribute('title');
-    if(previousCount===0 || previousCount===null || !hadItems)animateTrashActivation();
-    else btn.classList.add('has-items');
-    trashVisualState.count=count;
+    if(!previous)animateTrashActivation();
+  }else if(previous){
+    animateTrashDeactivation();
   }
 }
 function renderTrash(){
@@ -163,14 +131,13 @@ $("closeTrash").onclick=closeTrash;
 $("closeTrash2").onclick=closeTrash;
 
 function openTrash(){
+  if(trashBusy || !readTrash().length)return;
   renderTrash();
   kinotekaTrashModal?.open();
 }
 function closeTrash(){
   kinotekaTrashModal?.close();
 }
-function closeTrashAnimated(afterClose=null){ kinotekaTrashModal?.close(); if(typeof afterClose==="function") setTimeout(afterClose,window.KinotekaModal?.motion?.closeMs??240); }
-
 async function confirmTrashDestructiveAction(options){
   const backdrop=$("confirmModal");
   backdrop?.classList.add("trash-action-smooth-close");
@@ -186,6 +153,10 @@ function closeTrashAfterDestructiveAction(){
   if(!backdrop||(!backdrop.classList.contains("open")&&!backdrop.classList.contains("closing")))return Promise.resolve();
   backdrop.classList.add("trash-action-smooth-close");
   kinotekaTrashModal?.close();
+  if(!backdrop.classList.contains("open")&&!backdrop.classList.contains("closing")){
+    backdrop.classList.remove("trash-action-smooth-close");
+    return Promise.resolve();
+  }
   return new Promise(resolve=>{
     let completed=false;
     const complete=()=>{
@@ -205,7 +176,7 @@ function closeTrashAfterDestructiveAction(){
       observer.disconnect();
       backdrop.classList.remove("trash-action-smooth-close");
       resolve();
-    },320);
+    },(window.KinotekaModal?.motion?.closeMs??240)+80);
   });
 }
 
@@ -215,76 +186,93 @@ function findTrashItemById(id){
 }
 
 async function restoreFromTrash(id){
-  const trashId=Number(id);
-  const item=findTrashItemById(trashId);
-  if(!item)return;
-  try{
-    const result=await db.restoreTrash(trashId);
-    if(!result?.ok)throw new Error(result?.error||"Не удалось восстановить запись.");
-    applyDatabaseState({games:result.games,trash:result.trash});
-    refreshDuplicateSet();currentPage=1;render();renderTrash();
-    if(readTrash().length===0)closeTrashAnimated(()=>animateTrashDeactivation());
-    toastMsg(`«${item.game}» восстановлена`,"success");
-  }catch(e){
-    console.error("Не удалось восстановить запись:",e);
-    toastMsg(String(e?.message||"Не удалось восстановить запись"),"error");
-  }
+  if(trashBusy)return false;
+  trashBusy=true;
+  try {
+    const trashId=Number(id);
+    const item=findTrashItemById(trashId);
+    if(!item)return;
+    try{
+      const result=await db.restoreTrash(trashId);
+      if(!result?.ok)throw new Error(result?.error||"Не удалось восстановить запись.");
+      applyDatabaseState({games:result.games,trash:result.trash});
+      refreshDuplicateSet();populateMediaYearFilter();currentPage=1;render();
+      if(readTrash().length===0)await closeTrashAfterDestructiveAction();
+      renderTrash();
+      toastMsg(`«${item.game}» восстановлена`,"success");
+    }catch(e){
+      console.error("Не удалось восстановить запись:",e);
+      toastMsg(String(e?.message||"Не удалось восстановить запись"),"error");
+    }
+  }finally{trashBusy=false;}
 }
 
 async function permanentlyDeleteFromTrash(id){
-  const trashId=Number(id);
-  const item=findTrashItemById(trashId);
-  if(!item)return;
-  if(!await confirmTrashDestructiveAction({title:"Удалить запись навсегда?",subtitle:"Восстановление будет невозможно",message:`«${item.game}» будет окончательно удалена из корзины. Это действие нельзя отменить.`,confirmLabel:"Удалить навсегда",danger:true}))return;
-  try{
-    const result=await db.permanentlyDeleteTrash(trashId);
-    if(!result?.ok)throw new Error(result?.error||"Не удалось удалить запись из корзины.");
-    applyDatabaseState({games:result.games,trash:result.trash});
-    await closeTrashAfterDestructiveAction();
-    renderTrash();
-    toastMsg(`«${item.game}» окончательно удалена`,"success");
-  }catch(e){
-    console.error("Не удалось окончательно удалить запись:",e);
-    toastMsg(String(e?.message||"Не удалось удалить запись из корзины"),"error");
-  }
+  if(trashBusy)return false;
+  trashBusy=true;
+  try {
+    const trashId=Number(id);
+    const item=findTrashItemById(trashId);
+    if(!item)return;
+    if(!await confirmTrashDestructiveAction({title:"Удалить запись навсегда?",subtitle:"Восстановление будет невозможно",message:`«${item.game}» будет окончательно удалена из корзины. Это действие нельзя отменить.`,confirmLabel:"Удалить навсегда",danger:true}))return;
+    try{
+      const result=await db.permanentlyDeleteTrash(trashId);
+      if(!result?.ok)throw new Error(result?.error||"Не удалось удалить запись из корзины.");
+      applyDatabaseState({games:result.games,trash:result.trash});
+      await closeTrashAfterDestructiveAction();
+      renderTrash();
+      toastMsg(`«${item.game}» окончательно удалена`,"success");
+    }catch(e){
+      console.error("Не удалось окончательно удалить запись:",e);
+      toastMsg(String(e?.message||"Не удалось удалить запись из корзины"),"error");
+    }
+  }finally{trashBusy=false;}
 }
 
 async function emptyTrash(){
-  const arr=readTrash();if(!arr.length)return;
-  if(!await confirmTrashDestructiveAction({title:"Очистить корзину?",subtitle:"Все записи будут удалены навсегда",message:`Будет окончательно удалено записей: ${arr.length}. Это действие нельзя отменить.`,confirmLabel:"Очистить",danger:true}))return;
-  try{
-    const result=await db.emptyTrash();
-    if(!result?.ok)throw new Error(result?.error||"Не удалось очистить корзину.");
-    applyDatabaseState({games:result.games,trash:result.trash});
-    await closeTrashAfterDestructiveAction();
-    renderTrash();
-    toastMsg("Корзина очищена","success");
-  }catch(e){
-    console.error("Не удалось очистить корзину:",e);
-    toastMsg(String(e?.message||"Не удалось очистить корзину"),"error");
-  }
+  if(trashBusy)return false;
+  trashBusy=true;
+  try {
+    const arr=readTrash();if(!arr.length)return;
+    if(!await confirmTrashDestructiveAction({title:"Очистить корзину?",subtitle:"Все записи будут удалены навсегда",message:`Будет окончательно удалено записей: ${arr.length}. Это действие нельзя отменить.`,confirmLabel:"Очистить",danger:true}))return;
+    try{
+      const result=await db.emptyTrash();
+      if(!result?.ok)throw new Error(result?.error||"Не удалось очистить корзину.");
+      applyDatabaseState({games:result.games,trash:result.trash});
+      await closeTrashAfterDestructiveAction();
+      renderTrash();
+      toastMsg("Корзина очищена","success");
+    }catch(e){
+      console.error("Не удалось очистить корзину:",e);
+      toastMsg(String(e?.message||"Не удалось очистить корзину"),"error");
+    }
+  }finally{trashBusy=false;}
 }
 
 async function deleteEntryAtIndex(i){
-  if(!Number.isInteger(i)||!games[i])return false;
-  const removed={...games[i]};
-  const gameId=Number(removed.id);
-  if(!Number.isInteger(gameId)||gameId<=0){
-    toastMsg("Не удалось определить запись для удаления","error");
-    return false;
-  }
-  try{
-    const result=await db.moveGameToTrash(gameId);
-    if(!result?.ok)throw new Error(result?.error||"Не удалось переместить запись в корзину.");
-    applyDatabaseState({games:result.games,trash:result.trash});
-    refreshDuplicateSet();currentPage=1;render();renderTrash();
-    toastMsg(`«${removed.game}» удалена`);
-    return true;
-  }catch(e){
-    console.error("Не удалось удалить запись:",e);
-    toastMsg(String(e?.message||"Не удалось удалить запись. Запись не удалена"),"error");
-    return false;
-  }
+  if(trashBusy)return false;
+  trashBusy=true;
+  try {
+    if(!Number.isInteger(i)||!games[i])return false;
+    const removed={...games[i]};
+    const gameId=Number(removed.id);
+    if(!Number.isInteger(gameId)||gameId<=0){
+      toastMsg("Не удалось определить запись для удаления","error");
+      return false;
+    }
+    try{
+      const result=await db.moveGameToTrash(gameId);
+      if(!result?.ok)throw new Error(result?.error||"Не удалось переместить запись в корзину.");
+      applyDatabaseState({games:result.games,trash:result.trash});
+      refreshDuplicateSet();populateMediaYearFilter();currentPage=1;render();renderTrash();
+      toastMsg(`«${removed.game}» удалена`);
+      return true;
+    }catch(e){
+      console.error("Не удалось удалить запись:",e);
+      toastMsg(String(e?.message||"Не удалось удалить запись. Запись не удалена"),"error");
+      return false;
+    }
+  }finally{trashBusy=false;}
 }
 
 
@@ -323,3 +311,5 @@ $("addEntryRow").onclick=addEntryRow;
 $("cancelAdd").onclick=closeModal;
 $("closeAdd").onclick=closeModal;
 $("saveAdd").onclick=addEntry;
+
+
