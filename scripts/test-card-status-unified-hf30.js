@@ -13,8 +13,8 @@ assert.doesNotMatch(renderCode,/data-card-rating/);
 assert.doesNotMatch(renderCode,/kinoteka-card-status"/);
 assert.match(renderCode,/canFavorite\?`<button/);
 assert.match(renderCode,/score===null\|\|score>=7/);
-assert.match(renderCode,/status-watching/);
-assert.match(renderCode,/status-planned/);
+assert.match(renderCode,/movie-card-status/);
+assert.doesNotMatch(renderCode,/<button[^>]+data-card-score/);
 const entries=[
  {game:'Synthetic Liked 8',category:'Фильмы',rating:'Понравилось',score10:8,year:2020},
  {game:'Synthetic Low Score With Old Liked',category:'Фильмы',rating:'Понравилось',score10:4,year:2004},
@@ -36,10 +36,11 @@ assert.equal(hasStar(0),true,'7-10 score has available favorite');
 for(const i of [1,2,3,4])assert.equal(hasStar(i),false,'star hidden when rating/status is ineligible');
 assert.equal(hasStar(5),true,'already-favorite kept, no silent removal');
 assert.equal(hasStar(6),true,'legacy liked without number can be favorite');
-assert.match(grid.cards[0].innerHTML,/>8<\/button>/);
-assert.match(grid.cards[3].innerHTML,/status-watching[^>]*>Смотрю<\/button>/);
-assert.doesNotMatch(grid.cards[3].innerHTML,/>8<\/button>/,'pending status takes display precedence');
-assert.match(grid.cards[4].innerHTML,/status-planned[^>]*>План<\/button>/);
+assert.match(grid.cards[0].innerHTML,/>8<\/span>/);
+assert.match(grid.cards[3].innerHTML,/movie-card-status">Смотрю<\/div>/);
+assert.match(grid.cards[3].innerHTML,/>8<\/span>/);
+assert.match(grid.cards[4].innerHTML,/movie-card-status">Запланировано<\/div>/);
+assert.match(grid.cards[4].innerHTML,/data-card-score="4" hidden/);
 assert.ok(grid.cards.every(card=>!card.innerHTML.includes('data-card-rating')));
 assert.match(css,/Hotfix 30 — one poster status/);
 assert.match(css,/kinoteka-score-modal-statuses button/);

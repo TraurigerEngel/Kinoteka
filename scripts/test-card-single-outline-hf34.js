@@ -11,7 +11,7 @@ assert.ok(tail.length>500,'Hotfix 34 CSS exists');
 assert.match(tail,/\.kinoteka-film-card\.is-selected \.kinoteka-card-poster\{[^}]*border-color:transparent!important/s);
 assert.match(tail,/\.kinoteka-film-card\.is-selected \.kinoteka-card-poster::before\{[^}]*border-color:transparent!important/s);
 assert.match(tail,/\.kinoteka-film-card\.is-selected::after\{[^}]*border-color:color-mix/s);
-assert.match(tail,/\.kinoteka-film-card \.kinoteka-card-title\{[^}]*-webkit-line-clamp:3/s);
+assert.match(css,/#kinotekaCardGrid \.kinoteka-card-title\{[^}]*-webkit-line-clamp:2/s);
 assert.match(tail,/\.kinoteka-film-card \.kinoteka-card-title-full\{/);
 assert.match(tail,/\.kinoteka-card-title\.is-truncated:hover \+ \.kinoteka-card-title-full/);
 assert.match(tail,/\.kinoteka-film-card:focus-visible \.kinoteka-card-title\.is-truncated \+ \.kinoteka-card-title-full/);
@@ -39,4 +39,4 @@ assert.match(js,/event\.target\.closest\('\.kinoteka-card-title'\)/,'click-to-co
 assert.match(js,/document\.addEventListener\('keydown',handleSelectedCardPasteShortcut,true\)/);
 assert.match(js,/document\.addEventListener\('keydown',handleSelectedCardCopyShortcut,true\)/);
 assert.doesNotMatch(tail,/\.kinoteka-card-grid\{|\.kinoteka-card-score\{|\.kinoteka-card-type\{/,'grid, scores and icons untouched');
-console.log('HOTFIX 34: PASS (single focus outline, 3-line titles, clipped full-name popup, resize/font relayout, copy + paste unchanged)');
+console.log('HOTFIX 34: PASS (single focus outline, 2-line titles, clipped full-name popup, resize/font relayout, copy + paste unchanged)');

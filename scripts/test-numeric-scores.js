@@ -11,7 +11,7 @@ const styles=fs.readFileSync(path.join(root,'app/styles.css'),'utf8');
 const storage=fs.readFileSync(path.join(root,'src-tauri/src/storage.rs'),'utf8');
 assert.match(core,/score10:validScore10\(item\?\.score10\)\?item\.score10:null/);
 assert.match(cards,/data-card-score="\$\{i\}"/);
-assert.match(cards,/score==null\?'＋':String\(score\)/);
+assert.match(cards,/score==null\?'':String\(score\)/);
 assert.match(cards,/validScore10\(g.score10\)/);
 assert.match(styles,/\.kinoteka-film-card \.kinoteka-card-score\{/);
 assert.match(storage,/fn valid_score10\(/);

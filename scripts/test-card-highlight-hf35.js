@@ -12,9 +12,9 @@ assert.match(src,/\.kinoteka-film-card:hover::after,[\s\S]*?border-color:rgba\(1
 assert.doesNotMatch(src,/var\(--card-accent\)/,'selected visual state must not inherit rating color');
 assert.match(src,/\.kinoteka-film-card\.is-selected \.kinoteka-card-poster\{[\s\S]*?border-color:transparent!important/);
 assert.match(src,/\.kinoteka-film-card\.is-selected \.kinoteka-card-poster::before\{[\s\S]*?opacity:0/);
-assert.match(js,/const scoreText=pendingStatus\?[\s\S]*?score==null\?'＋'\:String\(score\)/);
-assert.match(js,/data-card-score="\$\{i\}"/,'picker click target retained');
-assert.match(js,/if\(scoreButton\)\{[\s\S]*?askScore10\(games\[index\]\)/,'score editing retained');
+assert.doesNotMatch(js,/＋/);
+assert.match(js,/<span class="kinoteka-card-score /);
+assert.doesNotMatch(js,/askScore10\(games\[index\]\)/);
 assert.match(js,/>Постер<\/button>/,'poster action retained');
 assert.match(js,/document\.addEventListener\('keydown',handleSelectedCardPasteShortcut,true\)/);
 assert.match(js,/document\.addEventListener\('keydown',handleSelectedCardCopyShortcut,true\)/);

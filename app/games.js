@@ -646,10 +646,11 @@ function renderCardView(pageRows,tableKey){
     const label=String(g.game||'').trim();
     const year=String(g.year??'').trim();
     const score=validScore10(g.score10)?g.score10:null;
-    const pendingStatus=['Смотрю','Запланировано'].includes(g.rating)?g.rating:null;
-    const scoreClass=pendingStatus?(pendingStatus==='Смотрю'?'status-watching':'status-planned'):(score==null?'is-empty':score>=7?'score-liked':score>=5?'score-normal':'score-disliked');
-    const scoreText=pendingStatus?(pendingStatus==='Смотрю'?'Смотрю':'План'):(score==null?'＋':String(score));
-    const scoreLabel=pendingStatus?`Статус: ${pendingStatus}. Нажми для изменения`:score==null?'Выбрать оценку или статус':`Оценка: ${score} из 10. Нажми для изменения`;
+    const initial=Array.from(label)[0]?.toUpperCase()||'…';
+    card.dataset.tone=String(Array.from(label).reduce((a,c)=>(a*31+c.codePointAt(0))%6,0));
+    const scoreClass=score==null?'is-empty':score>=7?'score-liked':score>=5?'score-normal':'score-disliked';
+    const scoreText=score==null?'':String(score);
+    const status=g.favorite?'Избранное':g.rating||'Запланировано';
     const yearBadge=/^\d{4}$/.test(year)?`<span class="kinoteka-card-year">${esc(year)}</span>`:'';
     const category=['Фильмы','Сериалы','Анимация'].includes(g.category)?g.category:'Фильмы';
     const categoryClass=category==='Сериалы'?'kind-series':category==='Анимация'?'kind-animation':'kind-film';
@@ -657,9 +658,10 @@ function renderCardView(pageRows,tableKey){
     const categoryBadge=`<span class="kinoteka-card-type ${categoryClass}" role="img" aria-label="${categoryName}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">${mediaIcons[category]}</svg></span>`;
     const favorite=Boolean(g.favorite);
     const canFavorite=favorite||(g.rating==='Понравилось'&&(score===null||score>=7));
-    card.innerHTML=`<div class="kinoteka-card-poster" role="group" aria-label="Постер: ${esc(label)}"><div class="kinoteka-card-topline">${yearBadge}${categoryBadge}</div>${moviePencil(i,g)}<span class="kinoteka-poster-caption" aria-hidden="true">KINOTEKA</span><button type="button" class="kinoteka-card-score ${scoreClass}" data-card-score="${i}" aria-label="${esc(scoreLabel)} для ${esc(label)}">${scoreText}</button><button class="kinoteka-poster-choose" type="button" data-poster-choose aria-haspopup="true" aria-expanded="false" aria-label="Действия с постером для ${esc(label)}">Постер</button><div class="kinoteka-poster-menu" data-poster-menu hidden role="group" aria-label="Действия с постером"><button type="button" data-poster-action="file">Выбрать с ПК</button><button type="button" data-poster-action="paste">Вставить из буфера</button><button type="button" data-poster-action="remove" data-poster-remove hidden>Удалить постер</button></div></div>
+    card.innerHTML=`<div class="kinoteka-card-poster" role="group" aria-label="Постер: ${esc(label)}"><div class="kinoteka-card-topline">${yearBadge}${categoryBadge}</div>${moviePencil(i,g)}<span class="kinoteka-poster-caption" aria-hidden="true">${esc(initial)}</span><span class="kinoteka-card-score ${scoreClass}" data-card-score="${i}" ${score==null?'hidden':''} aria-label="Оценка ${scoreText} из 10">${scoreText}</span><button class="kinoteka-poster-choose" type="button" data-poster-choose aria-haspopup="true" aria-expanded="false" aria-label="Действия с постером для ${esc(label)}">Постер</button><div class="kinoteka-poster-menu" data-poster-menu hidden role="group" aria-label="Действия с постером"><button type="button" data-poster-action="file">Выбрать с ПК</button><button type="button" data-poster-action="paste">Вставить из буфера</button><button type="button" data-poster-action="remove" data-poster-remove hidden>Удалить постер</button></div></div>
       ${canFavorite?`<button type="button" class="kinoteka-card-favorite ${favorite?'is-on':''}" data-card-favorite="${i}" aria-label="${favorite?'Убрать из избранного':'Добавить в избранное'}">${favorite?'★':'☆'}</button>`:''}
-      <div class="kinoteka-card-meta"><div class="kinoteka-card-title" title="${esc(label)}">${esc(label)}</div><div class="kinoteka-card-title-full" role="tooltip" aria-hidden="true">${esc(label)}</div></div>`;
+      <div class="kinoteka-card-meta"><div class="kinoteka-card-title" title="${esc(label)}">${esc(label)}</div><div class="kinoteka-card-title-full" role="tooltip" aria-hidden="true">${esc(label)}</div></div>
+      <div class="movie-card-status">${esc(status)}</div>`;
     fragment.appendChild(card);
   }
   closePosterMenu();
@@ -854,15 +856,6 @@ if(kinotekaCardGrid){
   });
   kinotekaCardGrid.addEventListener('click',async event=>{
     if(!editingMovies)return;
-    const scoreButton=event.target.closest('[data-card-score]');
-    if(scoreButton){
-      const index=Number(scoreButton.dataset.cardScore);
-      if(Number.isInteger(index)&&index>=0&&index<games.length){
-        const selected=await askScore10(games[index]);
-        if(selected!==undefined)await updateScore10(index,selected);
-      }
-      return;
-    }
     const choose=event.target.closest('[data-poster-choose]');
     const actionButton=event.target.closest('[data-poster-action]');
     const card=(choose||actionButton)?.closest('.kinoteka-film-card');
@@ -1434,7 +1427,7 @@ let editingMovies=false;
 const editSwitch=document.getElementById('modeEdit');
 function protectMovies(){
   for(const area of [tbody,kinotekaCardGrid]){
-    area?.querySelectorAll('[data-fav],[data-card-score],[data-card-favorite],[data-poster-choose],[data-poster-menu]').forEach(node=>{
+    area?.querySelectorAll('[data-fav],[data-card-favorite],[data-poster-choose],[data-poster-menu]').forEach(node=>{
       node.inert=!editingMovies;
     });
   }
