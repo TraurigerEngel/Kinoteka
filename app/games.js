@@ -1183,7 +1183,6 @@ tbody.addEventListener("mousedown",e=>{
   const row=e.target.closest("tr");
   const nameInput=e.target.closest(".entry-name");
   if(row && tbody.contains(row) && nameInput && tbody.contains(nameInput)){
-    triggerRowShine(row);
     e.preventDefault();
     nameInput.blur();
     const selection=window.getSelection();
@@ -1218,6 +1217,7 @@ async function copyEntryNameFromRow(row){
     const selection=window.getSelection();
     if(selection)selection.removeAllRanges();
     selectEntryRow(row);
+    triggerRowShine(row);
     toastMsg(`«${text}» скопировано.`,"info");
     return true;
   }catch(err){
@@ -1232,17 +1232,11 @@ async function copyEntryNameFromRow(row){
 tbody.addEventListener("click",async e=>{
   const row=e.target.closest("tr");
   if(!row || !tbody.contains(row))return;
-  const nameInput=e.target.closest(".entry-name");
-  if(nameInput){
-    e.preventDefault();
-    e.stopPropagation();
-    await copyEntryNameFromRow(row);
-    return;
-  }
-  if(e.target.closest("button,select,textarea,a,.rating-cell"))return;
+  // An inert favorite button can send the click to its parent cell.
+  if(e.target.closest("button,select,textarea,a,.rating-cell") ||
+     e.target.closest("td")?.querySelector("[data-fav]"))return;
   e.preventDefault();
   e.stopPropagation();
-  selectEntryRow(row);
   await copyEntryNameFromRow(row);
 });
 
