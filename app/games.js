@@ -1232,9 +1232,7 @@ async function copyEntryNameFromRow(row){
 tbody.addEventListener("click",async e=>{
   const row=e.target.closest("tr");
   if(!row || !tbody.contains(row))return;
-  // An inert favorite button can send the click to its parent cell.
-  if(e.target.closest("button,select,textarea,a,.rating-cell") ||
-     e.target.closest("td")?.querySelector("[data-fav]"))return;
+  if(!e.target.closest("td.title") || e.target.closest("button,select,textarea,a"))return;
   e.preventDefault();
   e.stopPropagation();
   await copyEntryNameFromRow(row);
