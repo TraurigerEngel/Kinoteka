@@ -5278,6 +5278,26 @@ html{background:#020203!important;background-color:#020203!important}
 }
 
 
+/* Editor controls */
+#mediaTabs button,.kinoteka-view-toggle button{font-size:15px!important;font-weight:600!important}
+body.editing-movies .table-wrap col.media-year-col,body.editing-movies .table-wrap tbody td.media-year-cell{width:110px!important}
+body.editing-movies .table-wrap tbody td.media-year-cell{position:relative;padding-right:44px!important}
+td.media-year-cell .movie-pencil{right:7px;top:calc(50% - 15px);color:inherit}
+.kinoteka-card-poster{container-type:inline-size}
+.kinoteka-card-poster .movie-pencil{left:9px;bottom:9px;width:29px;height:29px;color:var(--card-accent)}
+button.movie-pencil{border-color:color-mix(in srgb,currentColor 60%,#22222b);transition:box-shadow .16s,background-color .16s,border-color .16s}
+.movie-pencil:is(:hover,:focus-visible){border-color:currentColor;background-color:color-mix(in srgb,currentColor 14%,#101014);box-shadow:0 0 11px color-mix(in srgb,currentColor 35%,transparent)}
+.editing-movies .kinoteka-film-card [data-poster-choose]{left:44px!important;width:auto!important}
+@container(max-width:175px){
+  .editing-movies .kinoteka-film-card [data-poster-choose]{bottom:44px!important;left:9px!important;right:9px!important}
+  .editing-movies .kinoteka-film-card .kinoteka-poster-menu{bottom:76px}
+}
+#movieEdit{--editor-color:var(--active-filter-color,#74e5ef)}
+#movieEdit :is(input,select,button):focus-visible{outline:2px solid var(--editor-color);outline-offset:2px}
+#movieEdit footer button[type=submit]{color:var(--editor-color);border-color:currentColor;background:color-mix(in srgb,currentColor 10%,#101014)}
+#movieEdit footer button:hover{border-color:var(--editor-color);box-shadow:0 0 12px color-mix(in srgb,var(--editor-color) 20%,transparent)}
+#movieEdit .movie-star:has(:disabled){opacity:.6}
+
 /* HF60 — center sorting label and highlight non-default sort, matching active filters.
    The neutral/default A→Я state is not an active filter; reset restores it.
    Keep all changes scoped to sort, not the adjacent Reset control or popup. */
@@ -5321,10 +5341,7 @@ html{background:#020203!important;background-color:#020203!important}
 #modeEdit{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:108px}
 body:not(.editing-movies) .movie-pencil,body:not(.editing-movies) [data-poster-choose]{display:none!important}
 .movie-pencil{position:absolute;z-index:5;display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid #ffffff47;background:#101014ea;color:#eee;border-radius:8px;cursor:pointer}
-.kinoteka-card-poster .movie-pencil{left:9px;top:46px}
-.editing-movies td.title{position:relative;padding-right:42px!important}
-td.title .movie-pencil{right:6px;top:calc(50% - 15px)}
-.movie-pencil:hover,#movieEdit button:hover,#movieEdit button[type=submit]{color:var(--active-filter-color,#74e5ef);border-color:currentColor}
+#movieEdit button:hover,#movieEdit button[type=submit]{color:var(--active-filter-color,#74e5ef);border-color:currentColor}
 #movieEdit{margin:auto;padding:0;color:#eee;background:#101014;border:1px solid #ffffff30;border-radius:16px;width:min(482px,94vw);color-scheme:dark;box-shadow:0 20px 70px #000b}
 #movieEdit::backdrop{background:#000a;backdrop-filter:blur(5px)}
 #movieEdit form{padding:22px;display:grid;gap:16px}
