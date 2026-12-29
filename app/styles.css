@@ -5355,3 +5355,8 @@ body:not(.editing-movies) .movie-pencil,body:not(.editing-movies) [data-poster-c
 #movieEdit footer button{width:auto;padding:0 15px;cursor:pointer;font-size:14px}
 #movieEdit [role=alert]{color:#ff8792;font-size:14px}
 #movieEdit [role=alert]:empty{display:none}
+
+.rating-cell [data-movie-status]{
+  display:inline-block;min-width:116px;line-height:38px;text-align:center;
+  white-space:nowrap;font-size:15px;font-weight:400;cursor:default;
+}

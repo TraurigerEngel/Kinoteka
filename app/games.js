@@ -39,7 +39,7 @@ function syncRatingMarker(select){
   const wrap=select?.closest('.rating-center,.kinoteka-entry-rating-wrap');
   if(!wrap)return;
   wrap.classList.remove('rating-dot-liked','rating-dot-normal','rating-dot-disliked','rating-dot-in-progress','rating-dot-planned','rating-dot-favorite');
-  const cls=clsForRating(select.value);
+  const cls=clsForRating(select.value??select.textContent);
   if(cls)wrap.classList.add(`rating-dot-${cls.replace('rating-','')}`);
 }
 
@@ -1045,12 +1045,9 @@ function render(){
         tr.querySelectorAll(".media-meta-inline").forEach(meta=>{
           meta.className="media-meta-inline "+clsForRating(g.rating);
         });
-        const select=tr.querySelector(".rating-select");
-        if(select){
-          select.className=`rating-select ${clsForRating(g.rating)}`;
-          select.value=g.rating||"";
-          syncRatingMarker(select);
-        }
+        const status=tr.querySelector("[data-movie-status]");
+        status.textContent=g.rating;
+        syncRatingMarker(status);
         const fav=tr.querySelector(".favorite-btn");
         if(fav){
           fav.classList.toggle("on",Boolean(g.favorite));
@@ -1069,11 +1066,11 @@ function render(){
         for(const {g,i,name} of pageRows){
           const tr=document.createElement("tr");
           tr.className=rowClassName(g);
-          tr.innerHTML=`<td class="title"><input class="entry-name" data-i="${i}" data-k="game" value="${esc(g.game)}" readonly></td><td class="media-type-cell"><span class="media-meta-inline ${clsForRating(g.rating)}">${esc(g.category||'Фильмы')}</span></td><td class="media-year-cell"><span class="media-meta-inline ${clsForRating(g.rating)}">${g.year??'—'}${moviePencil(i,g)}</span></td><td class="rating-cell"><div class="rating-center"><span class="rating-dot rating-dot-left" aria-hidden="true"></span><select class="rating-select ${clsForRating(g.rating)}" data-i="${i}" data-k="rating" aria-label="Оценка ${esc(g.game)}">${selectOptions(ratings,g.rating)}</select><span class="rating-dot rating-dot-right" aria-hidden="true"></span></div></td><td><button type="button" class="favorite-btn ${g.favorite?"on":""}" data-fav="${i}" ${!g.favorite&&g.rating!=="Понравилось"?"disabled":""} aria-label="${g.favorite?"Убрать из избранного":"Добавить в избранное"}">${g.favorite?"★":"☆"}</button></td>`;
+          tr.innerHTML=`<td class="title"><input class="entry-name" data-i="${i}" data-k="game" value="${esc(g.game)}" readonly></td><td class="media-type-cell"><span class="media-meta-inline ${clsForRating(g.rating)}">${esc(g.category||'Фильмы')}</span></td><td class="media-year-cell"><span class="media-meta-inline ${clsForRating(g.rating)}">${g.year??'—'}${moviePencil(i,g)}</span></td><td class="rating-cell"><div class="rating-center"><span class="rating-dot rating-dot-left" aria-hidden="true"></span><span class="media-meta-inline ${clsForRating(g.rating)}" data-movie-status>${esc(g.rating)}</span><span class="rating-dot rating-dot-right" aria-hidden="true"></span></div></td><td><button type="button" class="favorite-btn ${g.favorite?"on":""}" data-fav="${i}" ${!g.favorite&&g.rating!=="Понравилось"?"disabled":""} aria-label="${g.favorite?"Убрать из избранного":"Добавить в избранное"}">${g.favorite?"★":"☆"}</button></td>`;
           fragment.appendChild(tr);
         }
         tbody.appendChild(fragment);
-        tbody.querySelectorAll(".rating-select").forEach(syncRatingMarker);
+        tbody.querySelectorAll("[data-movie-status]").forEach(syncRatingMarker);
       }
     }
     tableRenderCacheKey=tableKey;
@@ -1154,9 +1151,9 @@ function triggerRowShine(row){
   const layer=document.createElement("div");
   layer.className="row-shine-js-layer";
   let shineColor="#d7ccdf";
-  const ratingSelect=row.querySelector(".rating-select");
-  if(ratingSelect){
-    const computedColor=getComputedStyle(ratingSelect).color;
+  const ratingLabel=row.querySelector("[data-movie-status]");
+  if(ratingLabel){
+    const computedColor=getComputedStyle(ratingLabel).color;
     if(computedColor)shineColor=computedColor;
   }else if(row.classList.contains("favorite-row")){
     shineColor=getComputedStyle(row).getPropertyValue("--favorite").trim() || "#FFC94D";
@@ -1180,17 +1177,6 @@ function triggerRowShine(row){
   const beamAnimation=beam.animate([{transform:"translateX(-125%) skewX(-10deg)"},{transform:"translateX(315%) skewX(-10deg)"}],{duration:1450,easing:"cubic-bezier(.22,.61,.36,1)",fill:"forwards"});
   Promise.allSettled([opacityAnimation.finished,beamAnimation.finished]).finally(()=>{if(layer.isConnected)layer.remove()});
 }
-
-tbody.addEventListener("change",e=>{
-  const select=e.target.closest(".rating-select");
-  if(!editingMovies || !select || !tbody.contains(select))return;
-  const index=Number(select.dataset.i);
-  if(!Number.isInteger(index))return;
-  syncEntryRatingClass(select);
-  syncRatingMarker(select);
-  update(index,"rating",select.value);
-});
-
 
 tbody.addEventListener("mousedown",e=>{
   if(e.button!==0)return;
@@ -1253,7 +1239,7 @@ tbody.addEventListener("click",async e=>{
     await copyEntryNameFromRow(row);
     return;
   }
-  if(e.target.closest("button,select,textarea,a"))return;
+  if(e.target.closest("button,select,textarea,a,.rating-cell"))return;
   e.preventDefault();
   e.stopPropagation();
   selectEntryRow(row);
@@ -1456,7 +1442,7 @@ let editingMovies=false;
 const editSwitch=document.getElementById('modeEdit');
 function protectMovies(){
   for(const area of [tbody,kinotekaCardGrid]){
-    area?.querySelectorAll('.rating-center,[data-fav],[data-card-score],[data-card-favorite],[data-poster-choose],[data-poster-menu]').forEach(node=>{
+    area?.querySelectorAll('[data-fav],[data-card-score],[data-card-favorite],[data-poster-choose],[data-poster-menu]').forEach(node=>{
       node.inert=!editingMovies;
     });
   }
