@@ -5364,3 +5364,10 @@ body:not(.editing-movies) .movie-pencil,body:not(.editing-movies) [data-poster-c
   line-height:38px;text-align:center;white-space:nowrap;font-size:15px;font-weight:600;cursor:default;
 }
 #tbody .entry-name[readonly]{caret-color:transparent;cursor:pointer}
+
+/* Only the editor offers a new score or a poster. */
+body:not(.editing-movies) [data-card-score].is-empty{display:none!important}
+body:not(.editing-movies) [data-card-score]{pointer-events:none!important;cursor:default}
+body.editing-movies .kinoteka-card-poster :is([data-card-score].is-empty,[data-poster-choose]){
+  opacity:1!important;pointer-events:auto!important;
+}
