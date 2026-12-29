@@ -336,7 +336,11 @@ fn copy_verified(source: &Path, target: &Path) -> Result<(), String> {
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    let mut input = fs::File::open(source).map_err(|e| e.to_string())?;
+    let input = fs::File::open(source).map_err(|e| e.to_string())?;
+    write_new_database(input, target)
+}
+
+fn write_new_database(mut input: impl std::io::Read, target: &Path) -> Result<(), String> {
     let mut output = OpenOptions::new().create_new(true).write(true).open(target)
         .map_err(|e| e.to_string())?;
     let written = std::io::copy(&mut input, &mut output).and_then(|_| output.sync_all());
@@ -447,7 +451,10 @@ pub fn ensure_database() -> Result<(), String> {
         let _ = ensure_auto_vacuum();
         return Ok(());
     }
-    Err("Не найдена рабочая, резервная или seed-база Кинотеки.".into())
+    // A standalone EXE can bootstrap only after recovery checks have passed.
+    let template = include_bytes!("../../seed-data/kinoteka.sqlite3");
+    write_new_database(&template[..], &live)
+        .map_err(|e| format!("Не удалось создать базу {}. Проверьте права на запись. {e}", live.display()))
 }
 
 fn open_readonly() -> Result<Connection, String> {
@@ -587,6 +594,28 @@ mod persistence_hf61 {
             TEST_ROOT.with(|root| *root.borrow_mut() = None);
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn standalone_first_start_and_reopen() {
+        let path = std::env::temp_dir().join(format!("kino-first-{}-{}", std::process::id(), file_stamp()));
+        fs::create_dir(&path).unwrap();
+        let _scratch = Scratch(path.clone());
+        TEST_ROOT.with(|root| *root.borrow_mut() = Some(path.clone()));
+        ensure_database().unwrap();
+        let live = database_path().unwrap();
+        assert!(database_valid(&live));
+        let db = Connection::open(&live).unwrap();
+        let raw: String = db.query_row("SELECT payload FROM state WHERE id=1", [], |r| r.get(0)).unwrap();
+        drop(db);
+        let mut state: Value = serde_json::from_str(&raw).unwrap();
+        for key in ["items", "favorites", "trash"] { assert_eq!(state[key], json!([])); }
+        state["items"] = json!([{"name":"Тест","category":"Фильмы","rating":"Нормально"}]);
+        persist_movies(&state.to_string(), None, "test", 0).unwrap();
+        ensure_database().unwrap();
+        assert_eq!(read_state().unwrap()["revision"], "1");
+        assert!(write_new_database(&b"invalid"[..], &live).is_err());
+        assert!(database_valid(&live));
     }
 
     #[test]
