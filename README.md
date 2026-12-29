@@ -1,12 +1,12 @@
 # Кинотека (Kinoteka) 🎬
 
-**Актуальная стабильная версия — [v1.2.2 Stable (HF70)](https://github.com/TraurigerEngel/Kinoteka/releases/tag/v1.2.2).**
+**Актуальная стабильная версия — [v1.3.0 Stable](https://github.com/TraurigerEngel/Kinoteka/releases/tag/v1.3.0).**
 
 Windows 11 x64 · Portable · Tauri 2 / Rust / SQLite · автономная личная медиатека.
 
-[**Скачать v1.2.2**](https://github.com/TraurigerEngel/Kinoteka/releases/tag/v1.2.2) · [Изменения v1.2.2](RELEASE_NOTES_v1.2.2_STABLE.md) · [История изменений](CHANGELOG.md) · [Приватность](GITHUB_PRIVACY_RU.md)
+[**Скачать v1.3.0**](https://github.com/TraurigerEngel/Kinoteka/releases/tag/v1.3.0) · [Изменения v1.3.0](RELEASE_NOTES_v1.3.0_STABLE.md) · [История изменений](CHANGELOG.md) · [Приватность](GITHUB_PRIVACY_RU.md)
 
-В версии 1.2.2 исправлены мерцание при запуске и индикация корзины. Анимации интерфейса работают независимо от системной настройки Windows.
+В v1.3.0 добавлены защищённый редактор и автоматическое создание базы. Для обновления скачайте **Kinoteka_v1.3.0_Update.zip** и замените только EXE после резервного копирования.
 
 ## Возможности
 
@@ -19,8 +19,8 @@ Windows 11 x64 · Portable · Tauri 2 / Rust / SQLite · автономная л
 
 ## Установка (Windows 11 x64)
 
-1. Откройте [релиз v1.2.2 Stable](https://github.com/TraurigerEngel/Kinoteka/releases/tag/v1.2.2).
-2. Скачайте `Kinoteka_Standalone_v1.2.2_Stable_Portable.zip` и распакуйте **в новую папку**.
+1. Откройте [релиз v1.3.0 Stable](https://github.com/TraurigerEngel/Kinoteka/releases/tag/v1.3.0).
+2. Скачайте `Kinoteka_Standalone_v1.3.0_Stable_Portable.zip` и распакуйте **в новую папку**.
 3. Запустите `Kinoteka.exe`. Для работы требуется Microsoft WebView2 Runtime (обычно есть в Windows 11).
 4. **Не заменяйте** файлами пустых баз SQLite собственную коллекцию. Перед переносом пользовательских данных делайте резервную копию.
 
@@ -28,7 +28,7 @@ Windows 11 x64 · Portable · Tauri 2 / Rust / SQLite · автономная л
 
 ## Исходники и проверка
 
-Выпуск включает **оригинальные, неизменённые** `Portable ZIP` и `Source ZIP`, `SHA256SUMS.txt` и `RELEASE-METADATA.json`. В Source ZIP находятся исходники, тесты и сборочные сценарии. Файлы лицензий сохранены в репозитории.
+Выпуск включает `Update ZIP`, `Portable ZIP` и `Source ZIP`, `SHA256SUMS.txt` и `RELEASE-METADATA.json`. В Source ZIP находятся исходники, тесты и сборочные сценарии. Файлы лицензий сохранены в репозитории.
 
 Для проверки исходников нужны Node.js 22.13+, npm 10+, а для Windows-сборки также Rust 1.90+ / MSVC. Для нового Git-клона сначала скопируйте чистую `seed-data/kinoteka.sqlite3` в `data/kinoteka.sqlite3` (если пользовательская база ещё не создана). На подготовленном проекте:
 
@@ -36,7 +36,7 @@ Windows 11 x64 · Portable · Tauri 2 / Rust / SQLite · автономная л
 npm run verify
 ```
 
-В тестах проверены HF51–HF70, включая отдельный тест выпуска v1.2.2. Для повторной сборки на Windows используйте `MAKE-FINAL-RELEASE-v1.2.2.cmd` в отдельной подготовленной копии исходников с пустыми базами и сохранёнными зависимостями/кешем Rust. Сборка из каталога с личной коллекцией намеренно отклоняется; очищать такую базу нельзя. Проверка Node не заменяет тест запуска EXE на Windows.
+В тестах проверены HF51–HF70, включая отдельный тест выпуска v1.3.0. Для повторной сборки на Windows используйте `MAKE-FINAL-RELEASE-v1.3.0.cmd` в отдельной подготовленной копии исходников с пустыми базами и сохранёнными зависимостями/кешем Rust. Сборка из каталога с личной коллекцией намеренно отклоняется; очищать такую базу нельзя. Проверка Node не заменяет тест запуска EXE на Windows.
 
 Архивы Portable и Source содержат лицензию, сведения о приватности и инструкцию по переносу коллекции.
 
@@ -54,6 +54,6 @@ npm run verify
 - `app/` и `src-tauri/` — интерфейс и Rust/Tauri, без изменений в уборке структуры.
 - `scripts/` — актуальные автоматические проверки (включая HF70).
 - `docs/hotfixes/` — заметки HF53–HF60; `docs/releases/` — история выпусков; `docs/archive/` — оригинальный журнал.
-- `tools/legacy/` — исторические инструменты сборки/миграции. Для текущей версии используйте **`MAKE-FINAL-RELEASE-v1.2.2.cmd` из корня**.
+- `tools/legacy/` — исторические инструменты сборки/миграции. Для текущей версии используйте **`MAKE-FINAL-RELEASE-v1.3.0.cmd` из корня**.
 
 Стабильные опубликованные архивы v1.2.0 и v1.2.1 неизменны; полная история доступна в [GitHub Releases](https://github.com/TraurigerEngel/Kinoteka/releases).
