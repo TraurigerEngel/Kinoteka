@@ -5282,7 +5282,7 @@ html{background:#020203!important;background-color:#020203!important}
 #mediaTabs button,.kinoteka-view-toggle button{font-size:15px!important;font-weight:600!important}
 body .table-wrap col.media-year-col,body .table-wrap tbody td.media-year-cell{width:110px!important}
 body .table-wrap tbody td.media-year-cell{position:relative;padding-right:44px!important}
-td.media-year-cell .movie-pencil{right:7px;top:calc(50% - 15px);color:inherit}
+td.media-year-cell .movie-pencil{right:var(--pencil-inset);top:calc(50% - 15px);color:inherit}
 .kinoteka-card-poster{container-type:inline-size}
 .kinoteka-card-poster .movie-pencil{left:9px;bottom:9px;width:29px;height:29px;color:var(--card-accent)}
 button.movie-pencil{border-color:color-mix(in srgb,currentColor 60%,#22222b);transition:box-shadow .16s,background-color .16s,border-color .16s}
@@ -5356,7 +5356,11 @@ body:not(.editing-movies) .movie-pencil,body:not(.editing-movies) [data-poster-c
 #movieEdit [role=alert]{color:#ff8792;font-size:14px}
 #movieEdit [role=alert]:empty{display:none}
 
+.table-wrap table{--status-width:154px;--pencil-inset:5px}
+@media(max-width:1050px){.table-wrap table{--status-width:144px;--pencil-inset:8px}}
+@media(max-width:860px){.table-wrap table{--status-width:136px;--pencil-inset:10px}}
 .rating-cell [data-movie-status]{
-  display:inline-block;min-width:116px;line-height:38px;text-align:center;
-  white-space:nowrap;font-size:15px;font-weight:400;cursor:default;
+  display:inline-block;flex:0 0 var(--status-width);width:var(--status-width);
+  line-height:38px;text-align:center;white-space:nowrap;font-size:15px;font-weight:600;cursor:default;
 }
+#tbody .entry-name[readonly]{caret-color:transparent;cursor:pointer}

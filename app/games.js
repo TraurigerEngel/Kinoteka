@@ -1179,7 +1179,7 @@ function triggerRowShine(row){
 }
 
 tbody.addEventListener("mousedown",e=>{
-  if(e.button!==0)return;
+  if(e.button!==0 && e.button!==2)return;
   const row=e.target.closest("tr");
   const nameInput=e.target.closest(".entry-name");
   if(row && tbody.contains(row) && nameInput && tbody.contains(nameInput)){
