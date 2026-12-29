@@ -27,6 +27,7 @@
   function reportPersistenceError(error) {
     persistenceError = error instanceof Error ? error : new Error(String(error));
     console.error('[Kinoteka] SQLite persistence failed:', persistenceError);
+    if(globalThis.document?.getElementById?.("movieEdit")?.open)return;
     try {
       window.KinotekaDialog?.alert?.(`Не удалось сохранить изменения в SQLite:\n${persistenceError.message}`, {
         title:'Ошибка сохранения', type:'danger'

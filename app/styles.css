@@ -5317,3 +5317,24 @@ html{background:#020203!important;background-color:#020203!important}
 }
 .list-actions #trashData.has-items.trash-dot-enter .trash-button-icon::after,
 .list-actions #trashData.has-items.trash-dot-exit .trash-button-icon::after{transition:none!important}
+
+#modeEdit{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:108px}
+body:not(.editing-movies) .movie-pencil,body:not(.editing-movies) [data-poster-choose]{display:none!important}
+.movie-pencil{position:absolute;z-index:5;display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid #ffffff47;background:#101014ea;color:#eee;border-radius:8px;cursor:pointer}
+.kinoteka-card-poster .movie-pencil{left:9px;top:46px}
+.editing-movies td.title{position:relative;padding-right:42px!important}
+td.title .movie-pencil{right:6px;top:calc(50% - 15px)}
+.movie-pencil:hover,#movieEdit button:hover,#movieEdit button[type=submit]{color:var(--active-filter-color,#74e5ef);border-color:currentColor}
+#movieEdit{margin:auto;padding:0;color:#eee;background:#101014;border:1px solid #ffffff30;border-radius:16px;width:min(482px,94vw);color-scheme:dark;box-shadow:0 20px 70px #000b}
+#movieEdit::backdrop{background:#000a;backdrop-filter:blur(5px)}
+#movieEdit form{padding:22px;display:grid;gap:16px}
+#movieEdit h2{margin:0;font-size:21px}
+#movieEdit section{display:grid;grid-template-columns:1.55fr 1fr;gap:12px}
+#movieEdit label{display:grid;gap:7px;color:#ccc;font-size:14px;min-width:0}
+#movieEdit input:not([type=checkbox]),#movieEdit select,#movieEdit button{position:static;appearance:auto;width:100%;height:39px;background:#19191f;color:#eee;border:1px solid #393940;border-radius:8px;padding:0 10px;font:inherit;opacity:1}
+#movieEdit .movie-star,#movieEdit footer{display:flex;align-items:center;gap:9px}
+#movieEdit input[type=checkbox]{width:17px;height:17px;accent-color:var(--active-filter-color)}
+#movieEdit footer{justify-content:flex-end;position:static;border-top:1px solid #ffffff21;padding-top:15px}
+#movieEdit footer button{width:auto;padding:0 15px;cursor:pointer;font-size:14px}
+#movieEdit [role=alert]{color:#ff8792;font-size:14px}
+#movieEdit [role=alert]:empty{display:none}

@@ -287,6 +287,7 @@ document.addEventListener("click",async e=>{
     return;
   }
   if(e.target.dataset.fav!==undefined){
+    if(!editingMovies)return;
     const i=+e.target.dataset.fav;
     if(games[i]){
       const next=!games[i].favorite;

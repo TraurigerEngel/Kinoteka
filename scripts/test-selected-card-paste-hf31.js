@@ -24,7 +24,7 @@ let selected=card;
 let available=true, exists=false, confirm=true, releaseLookup=null;
 const grid={hidden:false,querySelector(selector){assert.equal(selector,'.kinoteka-film-card.is-selected');return selected;}};
 const document={querySelector:()=>ui.modal?{}:null};
-const ctx={
+const ctx={editingMovies:true,movieDialog:{open:false},
  document,kinotekaViewMode:'cards',kinotekaCardGrid:grid,
  posterInvoke:async(name,args)=>{log.push(['native',name,args.key]);if(name==='poster_get'){if(releaseLookup)return await releaseLookup;return {exists};}throw Error('unexpected native command');},
  pasteUserPoster:async key=>{log.push(['paste',key]);},
@@ -45,6 +45,7 @@ const event=(opts={})=>{
 };
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
+  ctx.editingMovies=false;{const locked=event();ctx.handleSelectedCardPasteShortcut(locked);assert.equal(locked.prevented,false);}ctx.editingMovies=true;
   let e=event();ctx.handleSelectedCardPasteShortcut(e);await tick();
   assert.equal(e.prevented,true);assert.equal(e.stopped,true);
   assert.deepEqual(log.map(x=>x[0]),['native','close-menu','paste']);

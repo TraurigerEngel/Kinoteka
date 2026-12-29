@@ -1,0 +1,36 @@
+name: Kinoteka editor preview
+on:
+  push:
+    branches: [preview/editor]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+      - name: Prepare clean database
+        run: |
+          if (Test-Path data/kinoteka.sqlite3) { throw 'Unexpected working database' }
+          New-Item -ItemType Directory -Force data | Out-Null
+          Copy-Item seed-data/kinoteka.sqlite3 data/kinoteka.sqlite3
+          node scripts/verify-empty-db.js
+      - run: npm ci --ignore-scripts --include=dev --include=optional --no-audit --no-fund
+      - run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
+      - run: cargo test --locked --offline --manifest-path src-tauri/Cargo.toml --lib
+      - run: npm run verify
+      - run: npm run build:release
+        env:
+          CARGO_NET_OFFLINE: 'true'
+      - run: Copy-Item src-tauri/target/release/kinoteka.exe Kinoteka.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kinoteka_v1.2.2_Editor
+          path: Kinoteka.exe
+          if-no-files-found: error
