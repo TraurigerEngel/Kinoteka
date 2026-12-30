@@ -5322,6 +5322,10 @@ button.movie-pencil{border-color:color-mix(in srgb,currentColor 60%,#22222b);tra
 }
 
 /* Add and edit forms */
+#modal .unified-add-modal .entry-panel label>:is(input:not([type=checkbox]),select){grid-area:auto!important;order:1!important;align-self:stretch!important;transform:none!important}
+#modal .unified-add-modal .entry-panel:focus-within{box-shadow:none!important;border-color:#ffffff21!important}
+#modal .unified-add-modal .entry-panel .entry-star input{grid-area:auto!important}
+
 #modal .unified-add-modal,dialog:is(#modePicker.editing,#movieEdit){
   box-sizing:border-box!important;width:min(584px,94vw)!important;max-width:94vw!important;
   max-height:94vh!important;background:#101014!important;border:1px solid #ffffff24!important;border-radius:16px!important;
@@ -5331,22 +5335,22 @@ button.movie-pencil{border-color:color-mix(in srgb,currentColor 60%,#22222b);tra
 #modal .unified-add-modal{display:flex!important;flex-direction:column;overflow:auto!important}
 #modal .unified-add-modal .modal-head{margin:0 0 14px!important;padding:0!important}
 #modal .unified-add-modal h2,dialog:is(#modePicker.editing,#movieEdit) :is(h2,strong){font-size:21px!important;line-height:28px!important;font-weight:650!important;margin:0!important}
-#modal :is(#gameEntries,#entryEntries){
+#modal #entryEntries{
  display:flex!important;flex-direction:column;gap:12px!important;overflow-y:auto!important;min-height:0!important;
  max-height:calc(94vh - 218px)!important;width:100%!important;padding:0!important;margin:0!important;
 }
-#modal :is(#gameEntries,#entryEntries) .entry-panel{
+#modal #entryEntries .entry-panel{
  position:relative!important;display:grid!important;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)!important;
  grid-template-rows:none!important;grid-auto-rows:auto!important;gap:12px!important;flex:none!important;
  border:1px solid #ffffff14!important;background:#0d0d11!important;border-radius:12px!important;
  width:100%!important;min-width:0!important;height:auto!important;max-height:none!important;
  padding:14px!important;box-sizing:border-box!important;
 }
-#modal :is(#gameEntries,#entryEntries) .entry-panel.has-error{border-color:var(--dislike)!important}
-#modal .entry-panel .wide,#modal :is(#gameEntries,#entryEntries) .entry-panel>[class$="-error"],#modal :is(#gameEntries,#entryEntries) .entry-panel>.show{grid-column:1/-1!important;grid-row:auto!important}
+#modal #entryEntries .entry-panel.has-error{border-color:var(--dislike)!important}
+#modal .entry-panel .wide,#modal #entryEntries .entry-panel>[class$="-error"],#modal #entryEntries .entry-panel>.show{grid-column:1/-1!important;grid-row:auto!important}
 #modal .entry-panel>[aria-live]:empty{display:none!important}
-#modal :is(#gameEntries,#entryEntries) .entry-panel>button{
- position:absolute!important;right:12px!important;top:6px!important;grid-area:auto!important;
+#modal #entryEntries .entry-panel>button{
+ position:absolute!important;right:10px!important;top:7px!important;grid-area:auto!important;z-index:4!important;display:grid!important;place-items:center!important;
  width:28px!important;height:26px!important;min-height:0!important;line-height:1!important;
  color:#aaa!important;font-size:20px!important;background:transparent!important;border:none!important;padding:0!important;cursor:pointer
 }
@@ -5385,7 +5389,7 @@ button.movie-pencil{border-color:color-mix(in srgb,currentColor 60%,#22222b);tra
 #modal .entry-panel .status-row,dialog:is(#modePicker.editing,#movieEdit) section{
  grid-column:1/-1!important;display:grid!important;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)!important;gap:12px!important;align-items:end
 }
-#modal .entry-panel .status-row:has(.entry-star input:enabled),dialog:is(#modePicker.editing,#movieEdit) section:has(.entry-star input:enabled){grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) 39px!important}
+#modal .entry-panel .status-row:has(.entry-star input:enabled),dialog:is(#modePicker.editing,#movieEdit) section:has(.entry-star input:enabled){grid-template-columns:minmax(0,calc((100% - 12px)*.59184)) minmax(0,1fr) 39px!important}
 #modal .unified-add-modal .add-entry-btn{
  width:auto!important;min-width:0!important;max-width:none!important;align-self:flex-start!important;
  margin:12px 0 0!important;display:inline-flex!important;justify-content:center!important;align-items:center!important;

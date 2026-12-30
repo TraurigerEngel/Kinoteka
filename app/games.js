@@ -22,7 +22,7 @@ ${index>1?'<button type="button" class="kinoteka-entry-remove" aria-label="Уд�
   cat.onchange=()=>validateAddRows(false);
   year.oninput=()=>{year.value=year.value.replace(/\D+/g,'').slice(0,4);validateAddRows(false)};
   function focusRow(){
-    row.parentElement?.querySelector(".accent-row")?.classList.remove("accent-row");
+    row.parentElement?.querySelectorAll(".accent-row").forEach(el=>el.classList.remove("accent-row"));
     row.classList.add("accent-row");
     syncAddModalActionAccent(row);
   }
@@ -151,7 +151,7 @@ function closeModal(){
   kinotekaAddEntryModal?.close();
 }
 
-async function addEntry(){const rows=getAddRows();if(!validateAddRows(true))return;const addedItems=rows.map((item,index)=>({id:nextProvisionalEntryId(index),game:item.name,category:item.category,year:item.year?Number(item.year):null,rating:item.favorite?"Избранное":item.rating,favorite:item.favorite,score10:item.score10,addedAt:new Date().toISOString()}));games.push(...addedItems);entriesDirty=true;if(!(await save())){games.splice(games.length-addedItems.length,addedItems.length);return;}refreshDuplicateSet();currentPage=1;closeModal();populateMediaYearFilter();render();toastMsg(addedItems.length===1?`«${addedItems[0].game}» добавлена.`:`Добавлено записей: ${addedItems.length}.`,"success");}
+async function addEntry(){const rows=getAddRows();if(!validateAddRows(true))return;const addedItems=rows.map((item,index)=>({id:nextProvisionalEntryId(index),game:item.name,category:item.category,year:item.year?Number(item.year):null,rating:item.favorite?"Избранное":item.rating,favorite:item.favorite,score10:item.score10,addedAt:new Date().toISOString()}));games.push(...addedItems);entriesDirty=true;if(!(await save())){games.splice(games.length-addedItems.length,addedItems.length);return;}refreshDuplicateSet();filteredCache=sortedRowsCache=null; currentPage=1;closeModal();populateMediaYearFilter();render();toastMsg(addedItems.length===1?`«${addedItems[0].game}» добавлена.`:`Добавлено записей: ${addedItems.length}.`,"success");}
 
 
 // HF52: sorting never mutates games, SQLite IDs or card indices.

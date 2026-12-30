@@ -35,7 +35,9 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  await page.waitForTimeout(550);
  console.log('Saved',await page.evaluate(()=>JSON.stringify(games)));
  await page.click('#modeEdit');
- await page.locator('#tbody .edit-game, #tbody [data-edit-movie]').first().click();
+ await page.screenshot({path:'forms/list.png'});
+ console.log('Rows',await page.evaluate(()=>[document.querySelectorAll('tbody tr').length,document.querySelectorAll('[data-edit-movie],.edit-game').length]));
+ await page.locator('.edit-game:visible, [data-edit-movie]:visible').first().click();
  await page.screenshot({path:'forms/edit.png'});
  assert.equal(await page.locator('dialog[open] #gameScore,dialog[open] [name=score]').inputValue(),'8');
  if(ig)assert.equal(await page.locator('dialog[open] .mode-pills input:checked').count(),3);
