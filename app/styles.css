@@ -5401,6 +5401,8 @@ button.movie-pencil{border-color:color-mix(in srgb,currentColor 60%,#22222b);tra
  margin:12px 0 0!important;display:inline-flex!important;justify-content:center!important;align-items:center!important;
  gap:6px!important;height:35px!important;padding:0 12px!important;font-size:14px!important;white-space:nowrap
 }
+#modal .unified-add-modal #addEntryRow.add-entry-btn{background:color-mix(in srgb,var(--add-modal-accent) 5%,#0b0c0e)!important;border-color:color-mix(in srgb,var(--add-modal-accent) 52%,#303236)!important;color:color-mix(in srgb,var(--add-modal-accent) 68%,white)!important;box-shadow:none!important}
+#modal .unified-add-modal #addEntryRow.add-entry-btn:hover{border-color:var(--add-modal-accent)!important;background:color-mix(in srgb,var(--add-modal-accent) 10%,#0c0d0f 90%)!important;color:color-mix(in srgb,var(--add-modal-accent) 46%,white 54%)!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--add-modal-accent) 12%,transparent),0 0 15px color-mix(in srgb,var(--add-modal-accent) 20%,transparent)!important}
 #modal .unified-add-modal .add-entry-btn::after,.mode-pills label::after{content:none!important}
 #modal .unified-add-modal .add-entry-btn svg{width:16px;height:16px}
 #modal .unified-add-modal .form-actions,dialog:is(#modePicker.editing,#movieEdit) footer{

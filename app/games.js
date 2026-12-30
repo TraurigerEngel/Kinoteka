@@ -5,7 +5,7 @@ function addRowTemplate(index){
   const row=document.createElement("div");
   row.dataset.rowUid=String(++addRowUid);
   row.className="kinoteka-entry-row entry-panel";
-  row.innerHTML=`<label class="wide">Название<input class="kinoteka-entry-name" type="text" autocomplete="off" placeholder="Название"></label>
+  row.innerHTML=`<label class="wide">Название<input class="kinoteka-entry-name" type="text" autocomplete="off" placeholder="Название фильма, сериала или анимации"></label>
 <label>Категория<select data-kinoteka-native-select="1" class="kinoteka-entry-category"><option>Фильмы</option><option>Сериалы</option><option>Анимация</option></select></label><label>Год<input class="kinoteka-entry-year" type="text" inputmode="numeric" maxlength="4" placeholder="Не указан" autocomplete="off"></label>
 <section class="status-row"><label>Статус<select data-kinoteka-native-select="1" class="kinoteka-entry-rating status-field">${ratingOptionList()}</select></label>
 <label>Оценка<select data-kinoteka-native-select="1" class="score-field"><option value="">Без оценки</option>${Array.from({length:10},(_,i)=>'<option>'+(i+1)+'</option>').join('')}</select></label>
