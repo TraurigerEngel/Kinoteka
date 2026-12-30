@@ -5409,3 +5409,5 @@ body.editing-movies #kinotekaCardGrid [data-poster-choose]{opacity:1!important;p
 @container (min-width:176px){
   body.editing-movies #kinotekaCardGrid [data-poster-choose]{right:44px!important}
 }
+
+#tbody .favorite-btn:disabled,#movieEdit .movie-star:has(:disabled){visibility:hidden}

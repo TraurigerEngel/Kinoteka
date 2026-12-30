@@ -3,19 +3,19 @@ let addRowUid=0;
 
 function addRowTemplate(index){
   const uid=++addRowUid; const row=document.createElement('div'); row.className='kinoteka-entry-row'; row.dataset.rowUid=String(uid);
-  row.innerHTML=`<input class="kinoteka-entry-name" type="text" autocomplete="off" placeholder="Название" aria-label="Название ${index}"><select class="kinoteka-entry-category" aria-label="Тип ${index}"><option>Фильмы</option><option>Сериалы</option><option>Анимация</option></select><input class="kinoteka-entry-year" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{0,4}" autocomplete="off" placeholder="Год" aria-label="Год ${index}"><div class="kinoteka-entry-rating-wrap"><select class="kinoteka-entry-rating" aria-label="Оценка ${index}">${ratingOptionList()}<option class="rating-favorite" value="Избранное" hidden>Избранное</option></select></div><label class="kinoteka-entry-favorite"><input class="kinoteka-entry-favorite-input" type="checkbox" aria-label="Добавить в избранное"><span aria-hidden="true">${lucideSvg('star',{size:16})}</span></label>${index>1?`<button type="button" class="kinoteka-entry-remove" aria-label="Удалить строку">${lucideSvg('x',{size:16})}</button>`:''}<div class="kinoteka-entry-error" aria-live="polite"></div>`;
+  row.innerHTML=`<input class="kinoteka-entry-name" type="text" autocomplete="off" placeholder="Название" aria-label="Название ${index}"><select class="kinoteka-entry-category" aria-label="Тип ${index}"><option>Фильмы</option><option>Сериалы</option><option>Анимация</option></select><input class="kinoteka-entry-year" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{0,4}" autocomplete="off" placeholder="Год" aria-label="Год ${index}"><div class="kinoteka-entry-rating-wrap"><select class="kinoteka-entry-rating" aria-label="Оценка ${index}">${ratingOptionList()}</select></div>${index>1?`<button type="button" class="kinoteka-entry-remove" aria-label="Удалить строку">${lucideSvg('x',{size:16})}</button>`:''}<div class="kinoteka-entry-error" aria-live="polite"></div>`;
   const input=row.querySelector('.kinoteka-entry-name'),rating=row.querySelector('.kinoteka-entry-rating');
   const category=row.querySelector('.kinoteka-entry-category'); category.value=mediaCategory!=='Все'?mediaCategory:'Фильмы';
   row.addEventListener('focusin',()=>syncAddModalActionAccent(row));
   rating.value=ADD_ROW_DEFAULT_RATING;
   input.addEventListener('input',()=>validateAddRows(false));
-  rating.addEventListener('change',()=>{syncEntryRatingClass(rating);const f=row.querySelector('.kinoteka-entry-favorite-input');if(f){f.checked=rating.value==='Избранное';syncEntryFavoriteState(row);}});
+  rating.addEventListener('change',()=>syncEntryRatingClass(rating));
   const cat=row.querySelector('.kinoteka-entry-category'); const year=row.querySelector('.kinoteka-entry-year');
   cat?.addEventListener('change',()=>validateAddRows(false));
   year?.addEventListener('input',()=>{const clean=String(year.value||'').replace(/\D+/g,'').slice(0,4);if(year.value!==clean)year.value=clean;validateAddRows(false);});
   row.querySelector('.kinoteka-entry-remove')?.addEventListener('click',()=>{const fallback=row.previousElementSibling||row.nextElementSibling;row.remove();renumberAddRows();validateAddRows(false);syncAddModalActionAccent(fallback||document.querySelector('#entryEntries .kinoteka-entry-row'));});
-  row.querySelector('.kinoteka-entry-favorite-input')?.addEventListener('change',e=>{const f=e.target;if(f.checked){if(rating.value!=='Понравилось'){f.checked=false;return;}rating.value='Избранное';}else if(rating.value==='Избранное')rating.value='Понравилось';syncEntryRatingClass(rating);syncEntryFavoriteState(row);});
-  syncEntryRatingClass(rating);syncEntryFavoriteState(row); return row;
+  syncEntryRatingClass(rating); return row;
+
 }
 function syncAddModalActionAccent(row){
   const modal=document.querySelector('#modal .unified-add-modal');
@@ -44,31 +44,20 @@ function syncRatingMarker(select){
 }
 
 
-function syncEntryFavoriteState(row){
-  const favorite=row?.querySelector('.kinoteka-entry-favorite-input');
-  const rating=row?.querySelector('.kinoteka-entry-rating');
-  if(!favorite||!rating)return;
-  favorite.checked=rating.value==="Избранное";
-  favorite.disabled=rating.value!=="Понравилось" && rating.value!=="Избранное";
-  row.classList.toggle("is-favorite",favorite.checked);
-}
-
 function renumberAddRows(){
   const rows=[...document.querySelectorAll('#entryEntries .kinoteka-entry-row')];
   rows.forEach((row,i)=>{
     const n=i+1;
     const input=row.querySelector('.kinoteka-entry-name');
     const rating=row.querySelector('.kinoteka-entry-rating');
-    const favorite=row.querySelector('.kinoteka-entry-favorite-input');
     if(input){input.setAttribute('aria-label',`Название записи ${n}`);}
     if(rating){rating.setAttribute('aria-label',`Оценка записи ${n}`);}
-    if(favorite){favorite.setAttribute('aria-label',`Добавить в избранное для записи ${n}`);}
     const remove=row.querySelector('.kinoteka-entry-remove');
     if(remove)remove.setAttribute('aria-label',`Удалить строку ${n}`);
   });
 }
 
-function getAddRows(){return [...document.querySelectorAll('#entryEntries .kinoteka-entry-row')].map(row=>({row,name:row.querySelector('.kinoteka-entry-name')?.value.trim()||'',category:row.querySelector('.kinoteka-entry-category')?.value||'Фильмы',year:row.querySelector('.kinoteka-entry-year')?.value||'',rating:row.querySelector('.kinoteka-entry-rating')?.value||ADD_ROW_DEFAULT_RATING,favorite:Boolean(row.querySelector('.kinoteka-entry-favorite-input')?.checked),error:row.querySelector('.kinoteka-entry-error')}));}
+function getAddRows(){return [...document.querySelectorAll('#entryEntries .kinoteka-entry-row')].map(row=>({row,name:row.querySelector('.kinoteka-entry-name')?.value.trim()||'',category:row.querySelector('.kinoteka-entry-category')?.value||'Фильмы',year:row.querySelector('.kinoteka-entry-year')?.value||'',rating:row.querySelector('.kinoteka-entry-rating')?.value||ADD_ROW_DEFAULT_RATING,error:row.querySelector('.kinoteka-entry-error')}));}
 
 function validateAddRows(showMessages=true){
   const rows=getAddRows();
@@ -124,7 +113,7 @@ function closeModal(){
   kinotekaAddEntryModal?.close();
 }
 
-async function addEntry(){const rows=getAddRows();if(!validateAddRows(true))return;const addedItems=rows.map((item,index)=>({id:nextProvisionalEntryId(index),game:item.name,category:item.category,year:item.year?Number(item.year):null,rating:item.favorite?'Избранное':item.rating,favorite:item.favorite,addedAt:new Date().toISOString()}));games.push(...addedItems);entriesDirty=true;if(!(await save())){games.splice(games.length-addedItems.length,addedItems.length);return;}refreshDuplicateSet();currentPage=1;closeModal();populateMediaYearFilter();render();toastMsg(addedItems.length===1?`«${addedItems[0].game}» добавлена.`:`Добавлено записей: ${addedItems.length}.`,"success");}
+async function addEntry(){const rows=getAddRows();if(!validateAddRows(true))return;const addedItems=rows.map((item,index)=>({id:nextProvisionalEntryId(index),game:item.name,category:item.category,year:item.year?Number(item.year):null,rating:item.rating,favorite:false,addedAt:new Date().toISOString()}));games.push(...addedItems);entriesDirty=true;if(!(await save())){games.splice(games.length-addedItems.length,addedItems.length);return;}refreshDuplicateSet();currentPage=1;closeModal();populateMediaYearFilter();render();toastMsg(addedItems.length===1?`«${addedItems[0].game}» добавлена.`:`Добавлено записей: ${addedItems.length}.`,"success");}
 
 
 // HF52: sorting never mutates games, SQLite IDs or card indices.
@@ -657,7 +646,7 @@ function renderCardView(pageRows,tableKey){
     const categoryName=category==='Фильмы'?'Фильм':category==='Сериалы'?'Сериал':'Анимация';
     const categoryBadge=`<span class="kinoteka-card-type ${categoryClass}" role="img" aria-label="${categoryName}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">${mediaIcons[category]}</svg></span>`;
     const favorite=Boolean(g.favorite);
-    const canFavorite=favorite||(g.rating==='Понравилось'&&(score===null||score>=7));
+    const canFavorite=showFavoriteButton(g);
     card.innerHTML=`<div class="kinoteka-card-poster" role="group" aria-label="Постер: ${esc(label)}"><div class="kinoteka-card-topline">${yearBadge}${categoryBadge}</div>${moviePencil(i,g)}<span class="kinoteka-poster-caption" aria-hidden="true">${esc(initial)}</span><span class="kinoteka-card-score ${scoreClass}" data-card-score="${i}" ${score==null?'hidden':''} aria-label="Оценка ${scoreText} из 10">${scoreText}</span><button class="kinoteka-poster-choose" type="button" data-poster-choose aria-haspopup="true" aria-expanded="false" aria-label="Действия с постером для ${esc(label)}">Постер</button><div class="kinoteka-poster-menu" data-poster-menu hidden role="group" aria-label="Действия с постером"><button type="button" data-poster-action="file">Выбрать с ПК</button><button type="button" data-poster-action="paste">Вставить из буфера</button><button type="button" data-poster-action="remove" data-poster-remove hidden>Удалить постер</button></div></div>
       ${canFavorite?`<button type="button" class="kinoteka-card-favorite ${favorite?'is-on':''}" data-card-favorite="${i}" aria-label="${favorite?'Убрать из избранного':'Добавить в избранное'}">${favorite?'★':'☆'}</button>`:''}
       <div class="kinoteka-card-meta"><div class="kinoteka-card-title" title="${esc(label)}">${esc(label)}</div><div class="kinoteka-card-title-full" role="tooltip" aria-hidden="true">${esc(label)}</div></div>
@@ -672,6 +661,12 @@ function renderCardView(pageRows,tableKey){
   cardRenderCacheKey=tableKey;
 }
 
+function canAddFavorite(rating,score){
+  return rating==='Понравилось' && validScore10(score) && score>=7;
+}
+function showFavoriteButton(g){
+  return canAddFavorite(g.favorite?'Понравилось':g.rating,g.score10);
+}
 function moviePencil(i,g){
   return `<button type="button" class="movie-pencil" data-edit-movie="${i}" aria-label="Изменить запись «${esc(g.game)}»"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg></button>`;
 }
@@ -885,7 +880,7 @@ if(kinotekaCardGrid){
     const index=Number(button.dataset.cardFavorite);
     const entry=games[index];
     if(!entry)return;
-    if(entry.rating==='Понравилось'&&(!validScore10(entry.score10)||entry.score10>=7))update(index,'rating','Избранное');
+    if(canAddFavorite(entry.rating,entry.score10))update(index,'rating','Избранное');
     else if(entry.rating==='Избранное')update(index,'rating','Понравилось');
   });
 }
@@ -1044,7 +1039,7 @@ function render(){
         const fav=tr.querySelector(".favorite-btn");
         if(fav){
           fav.classList.toggle("on",Boolean(g.favorite));
-          fav.disabled=!g.favorite && g.rating!=="Понравилось";
+          fav.disabled=!showFavoriteButton(g);
           fav.dataset.fav=String(i);
           fav.removeAttribute("title");
           fav.textContent=g.favorite?"★":"☆";
@@ -1059,7 +1054,7 @@ function render(){
         for(const {g,i,name} of pageRows){
           const tr=document.createElement("tr");
           tr.className=rowClassName(g);
-          tr.innerHTML=`<td class="title"><input class="entry-name" data-i="${i}" data-k="game" value="${esc(g.game)}" readonly></td><td class="media-type-cell"><span class="media-meta-inline ${clsForRating(g.rating)}">${esc(g.category||'Фильмы')}</span></td><td class="media-year-cell"><span class="media-meta-inline ${clsForRating(g.rating)}">${g.year??'—'}${moviePencil(i,g)}</span></td><td class="rating-cell"><div class="rating-center"><span class="rating-dot rating-dot-left" aria-hidden="true"></span><span class="media-meta-inline ${clsForRating(g.rating)}" data-movie-status>${esc(g.rating)}</span><span class="rating-dot rating-dot-right" aria-hidden="true"></span></div></td><td><button type="button" class="favorite-btn ${g.favorite?"on":""}" data-fav="${i}" ${!g.favorite&&g.rating!=="Понравилось"?"disabled":""} aria-label="${g.favorite?"Убрать из избранного":"Добавить в избранное"}">${g.favorite?"★":"☆"}</button></td>`;
+          tr.innerHTML=`<td class="title"><input class="entry-name" data-i="${i}" data-k="game" value="${esc(g.game)}" readonly></td><td class="media-type-cell"><span class="media-meta-inline ${clsForRating(g.rating)}">${esc(g.category||'Фильмы')}</span></td><td class="media-year-cell"><span class="media-meta-inline ${clsForRating(g.rating)}">${g.year??'—'}${moviePencil(i,g)}</span></td><td class="rating-cell"><div class="rating-center"><span class="rating-dot rating-dot-left" aria-hidden="true"></span><span class="media-meta-inline ${clsForRating(g.rating)}" data-movie-status>${esc(g.rating)}</span><span class="rating-dot rating-dot-right" aria-hidden="true"></span></div></td><td><button type="button" class="favorite-btn ${g.favorite?"on":""}" data-fav="${i}" ${!showFavoriteButton(g)?"disabled":""} aria-label="${g.favorite?"Убрать из избранного":"Добавить в избранное"}">${g.favorite?"★":"☆"}</button></td>`;
           fragment.appendChild(tr);
         }
         tbody.appendChild(fragment);
@@ -1466,9 +1461,13 @@ const movieForm=movieDialog.querySelector('form'), fields=movieForm.elements;
 const movieError=movieDialog.querySelector('[role=alert]');
 let movieTarget=null,movieBusy=false;
 function syncMovieStar(){
-  fields.star.disabled=fields.rating.value!=='Понравилось'||(fields.score.value!==''&&Number(fields.score.value)<7);
+  const score=Number(fields.score.value)||null;
+  const keepLegacy=movieTarget?.favorite && fields.star.checked &&
+    fields.rating.value==='Понравилось' && score===(movieTarget.score10??null);
+  fields.star.disabled=!keepLegacy&&!canAddFavorite(fields.rating.value,score);
   if(fields.star.disabled)fields.star.checked=false;
 }
+fields.star.onchange=syncMovieStar;
 fields.score.onchange=()=>{
   if(fields.score.value)fields.rating.value=score10Status(Number(fields.score.value));
   syncMovieStar();
@@ -1524,6 +1523,7 @@ movieForm.onsubmit=async event=>{
   event.preventDefault();
   if(movieBusy||!editingMovies)return;
   const old=movieTarget,i=games.indexOf(old);
+  syncMovieStar();
   const favorite=fields.star.checked;
   const next={...old,game:fields.titleText.value.trim(),year:fields.year.valueAsNumber||null,
     category:fields.category.value,score10:Number(fields.score.value)||null,

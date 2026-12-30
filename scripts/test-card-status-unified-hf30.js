@@ -12,7 +12,7 @@ assert.ok(renderCode.startsWith('function renderCardView'));
 assert.doesNotMatch(renderCode,/data-card-rating/);
 assert.doesNotMatch(renderCode,/kinoteka-card-status"/);
 assert.match(renderCode,/canFavorite\?`<button/);
-assert.match(renderCode,/score===null\|\|score>=7/);
+assert.match(renderCode,/showFavoriteButton\(g\)/);
 assert.match(renderCode,/movie-card-status/);
 assert.doesNotMatch(renderCode,/<button[^>]+data-card-score/);
 const entries=[
@@ -34,8 +34,14 @@ assert.equal(grid.cards.length,entries.length);
 const hasStar=i=>grid.cards[i].innerHTML.includes('data-card-favorite=');
 assert.equal(hasStar(0),true,'7-10 score has available favorite');
 for(const i of [1,2,3,4])assert.equal(hasStar(i),false,'star hidden when rating/status is ineligible');
-assert.equal(hasStar(5),true,'already-favorite kept, no silent removal');
-assert.equal(hasStar(6),true,'legacy liked without number can be favorite');
+assert.equal(hasStar(5),false,'legacy favorite remains without a new action');
+assert.equal(hasStar(6),false,'no number, no star');
+assert.equal(entries[5].favorite,true);
+for(const n of [null,0,6,6.9,11])assert.equal(ctx.canAddFavorite('Понравилось',n),false);
+for(const n of [7,8,9,10]){
+  assert.equal(ctx.canAddFavorite('Понравилось',n),true);
+  assert.equal(ctx.canAddFavorite('Смотрю',n),false);
+}
 assert.match(grid.cards[0].innerHTML,/>8<\/span>/);
 assert.match(grid.cards[3].innerHTML,/movie-card-status">Смотрю<\/div>/);
 assert.match(grid.cards[3].innerHTML,/>8<\/span>/);
