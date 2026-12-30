@@ -5298,6 +5298,29 @@ button.movie-pencil{border-color:color-mix(in srgb,currentColor 60%,#22222b);tra
 #movieEdit footer button:hover{border-color:var(--editor-color);box-shadow:0 0 12px color-mix(in srgb,var(--editor-color) 20%,transparent)}
 #movieEdit .movie-star:has(:disabled){opacity:.6}
 
+/* Reset control: synchronized press, rotation, ripple and fade. */
+.toolbar #reset.resetFilters{
+  width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+  box-sizing:border-box!important;border-radius:10px!important;padding:0!important;
+  isolation:isolate;position:relative;
+}
+.toolbar #reset.resetFilters>span>svg{width:22px!important;height:22px!important;transform:scaleX(-1)!important}
+.toolbar #reset.resetFilters:focus-visible{outline:2px solid var(--active-filter-color)!important;outline-offset:2px}
+.toolbar #reset.resetFilters.reset-press:not(:disabled){
+  animation:resetFilterButtonV832 .82s cubic-bezier(.22,.61,.36,1) both!important;
+}
+.toolbar #reset.resetFilters.reset-press:not(:disabled)>span{
+  position:relative;z-index:1;transform-origin:center!important;
+  animation:resetFilterIconPauseFixV100 .82s linear both!important;
+}
+.toolbar #reset.resetFilters.reset-press:not(:disabled)::after{
+  z-index:0!important;animation:resetFilterRippleV832 .74s cubic-bezier(.22,.61,.36,1) .03s both!important;
+}
+.toolbar #reset.resetFilters:is(:disabled,.reset-fade-out){
+  border-color:rgba(255,255,255,.08)!important;background:rgba(255,255,255,.018)!important;
+  color:rgba(255,255,255,.38)!important;box-shadow:none!important;opacity:.42!important;filter:none!important;
+}
+
 /* HF60 — center sorting label and highlight non-default sort, matching active filters.
    The neutral/default A→Я state is not an active filter; reset restores it.
    Keep all changes scoped to sort, not the adjacent Reset control or popup. */
@@ -5431,25 +5454,3 @@ body.editing-movies #kinotekaCardGrid [data-poster-choose]{opacity:1!important;p
 
 #tbody [data-movie-status]:not([data-points=""])::after{content:" · " attr(data-points);font-size:13px}
 
-/* Reset control: synchronized press, rotation, ripple and fade. */
-.toolbar #reset.resetFilters{
-  width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
-  box-sizing:border-box!important;border-radius:10px!important;padding:0!important;
-  isolation:isolate;position:relative;
-}
-.toolbar #reset.resetFilters>span>svg{width:22px!important;height:22px!important;transform:scaleX(-1)!important}
-.toolbar #reset.resetFilters:focus-visible{outline:2px solid var(--active-filter-color)!important;outline-offset:2px}
-.toolbar #reset.resetFilters.reset-press:not(:disabled){
-  animation:resetFilterButtonV832 .82s cubic-bezier(.22,.61,.36,1) both!important;
-}
-.toolbar #reset.resetFilters.reset-press:not(:disabled)>span{
-  position:relative;z-index:1;transform-origin:center!important;
-  animation:resetFilterIconPauseFixV100 .82s linear both!important;
-}
-.toolbar #reset.resetFilters.reset-press:not(:disabled)::after{
-  z-index:0!important;animation:resetFilterRippleV832 .74s cubic-bezier(.22,.61,.36,1) .03s both!important;
-}
-.toolbar #reset.resetFilters:is(:disabled,.reset-fade-out){
-  border-color:rgba(255,255,255,.08)!important;background:rgba(255,255,255,.018)!important;
-  color:rgba(255,255,255,.38)!important;box-shadow:none!important;opacity:.42!important;filter:none!important;
-}
