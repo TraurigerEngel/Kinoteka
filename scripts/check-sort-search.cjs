@@ -20,6 +20,23 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  });
  const prefix=ig?'igroteka':'kinoteka';
  const trigger='.'+prefix+'-sort-control .'+prefix+'-select-trigger';
+ await page.evaluate(async()=>{
+   for(const weight of [400,500,600,700]){
+     const faces=await document.fonts.load(weight+' 14px Inter','Поиск Ёж ёлка Test 123');
+     if(!faces.some(face=>face.status==='loaded'&&face.weight===String(weight)))throw Error('Missing Inter '+weight);
+   }
+   await document.fonts.ready;
+ });
+ const checkFont=async selector=>{
+   const style=await page.locator(selector).first().evaluate(el=>{
+     const css=getComputedStyle(el);
+     return [css.fontFamily.split(',')[0].replaceAll('"',''),css.fontSize,css.fontWeight];
+   });
+   console.log(selector,style);
+   assert.deepEqual(style,['Inter','14px','500']);
+ };
+ await checkFont('#search');
+ await checkFont(trigger+' span');
  const choose=async value=>{
    await page.click(trigger);
    const name=await page.locator('#sort option[value="'+value+'"]').textContent();
@@ -44,6 +61,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  await page.click(cards);
  await choose('score-desc');
  await page.click(trigger);
+ await checkFont('.'+prefix+'-select-menu-sort .'+prefix+'-select-option');
  await page.screenshot({path:'forms/sort.png'});
  await page.keyboard.press('Escape');
  await page.click('#reset');

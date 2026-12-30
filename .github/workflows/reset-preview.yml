@@ -1,4 +1,4 @@
-name: Search and sort preview
+name: Inter preview
 on:
   push:
     branches: [preview/reset-button]
@@ -56,7 +56,7 @@ jobs:
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Kinoteka_Sort_Fix08
+          name: Kinoteka_Inter_Fix08b
           path: Release/*/Kinoteka.exe
           if-no-files-found: error
           retention-days: 14

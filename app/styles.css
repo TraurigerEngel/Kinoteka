@@ -5450,7 +5450,7 @@ dialog:is(#modePicker.editing,#movieEdit) footer button[type=submit]{color:var(-
 
 .toolbar .search-wrap #search,.toolbar [class$="-sort-control"] button,.toolbar [class$="-sort-control"] button span,
 .kinoteka-select-menu-sort .kinoteka-select-option{
- font-family:"Segoe UI",sans-serif!important;font-size:15px!important;font-weight:400!important;letter-spacing:normal!important
+ font-family:var(--font-ui)!important;font-size:14px!important;font-weight:500!important;letter-spacing:normal!important
 }
 /* Clear just the query, keeping active filters and sort. */
 .toolbar .search-wrap{position:relative!important;isolation:isolate}
