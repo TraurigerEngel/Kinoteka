@@ -1,4 +1,4 @@
-КИНОТЕКА v1.3.0 STABLE
+КИНОТЕКА v1.3.1 STABLE
 
 Windows 11 x64; требуется Microsoft WebView2 Runtime.
 Распакуйте архив в новую папку и запустите Kinoteka.exe.
