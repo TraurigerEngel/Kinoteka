@@ -5424,6 +5424,30 @@ dialog:is(#modePicker.editing,#movieEdit) footer button[type=submit]{color:var(-
 :is(#modal .entry-panel,#movieEdit form,#modePicker.editing form):has(.status-field option:nth-child(5):checked){--form-tone:var(--planned)}
 :is(#modal .entry-panel,#movieEdit form,#modePicker.editing form):has(.entry-star input:checked){--form-tone:var(--favorite)}
 
+/* Library page navigation */
+#pagination .pageIndicator,#pagination .pageJump{
+  width:96px!important;min-width:96px!important;max-width:96px!important;
+  height:32px!important;box-sizing:border-box!important;margin:0!important;
+  padding:0 4px!important;border-radius:8px!important;
+  font-family:inherit!important;font-size:13px!important;font-weight:600;text-align:center!important;font-variant-numeric:tabular-nums;
+  border:1px solid color-mix(in srgb,var(--active-filter-color) 50%,#303236)!important;
+  background:color-mix(in srgb,var(--active-filter-color) 6%,#0c0d0f)!important;
+  color:color-mix(in srgb,var(--active-filter-color) 68%,white)!important;
+  box-shadow:0 0 12px color-mix(in srgb,var(--active-filter-color) 8%,transparent)!important;
+}
+#pagination .pageIndicator{cursor:pointer!important}
+#pagination .pageCurrent{color:inherit!important;font-weight:700!important;text-shadow:0 0 8px color-mix(in srgb,var(--active-filter-color) 28%,transparent)!important}
+#pagination .pageSeparator{color:#787d84!important}
+#pagination .pageTotal{color:#a1a5aa!important}
+#pagination .pageBtn:disabled{border-color:#303236!important;background:#090a0b!important;color:#838890!important;opacity:.65!important;box-shadow:none!important}
+#pagination :is(.pageBtn,.pageIndicator):is(:hover,:focus-visible):not(:disabled),#pagination .pageJump:focus{
+ border-color:var(--active-filter-color)!important;
+ background:color-mix(in srgb,var(--active-filter-color) 10%,#0c0d0f)!important;
+ color:color-mix(in srgb,var(--active-filter-color) 48%,white)!important;
+ box-shadow:0 0 15px color-mix(in srgb,var(--active-filter-color) 18%,transparent)!important;
+}
+#pagination .pageJump[aria-invalid=true]:focus{border-color:var(--dislike)!important}
+
 /* HF60 — center sorting label and highlight non-default sort, matching active filters.
    The neutral/default A→Я state is not an active filter; reset restores it.
    Keep all changes scoped to sort, not the adjacent Reset control or popup. */
