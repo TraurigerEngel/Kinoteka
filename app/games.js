@@ -665,7 +665,7 @@ function canAddFavorite(rating,score){
   return rating==='Понравилось' && validScore10(score) && score>=7;
 }
 function showFavoriteButton(g){
-  return canAddFavorite(g.favorite?'Понравилось':g.rating,g.score10);
+  return Boolean(g.favorite) || canAddFavorite(g.rating,g.score10);
 }
 function moviePencil(i,g){
   return `<button type="button" class="movie-pencil" data-edit-movie="${i}" aria-label="Изменить запись «${esc(g.game)}»"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg></button>`;

@@ -5281,7 +5281,7 @@ html{background:#020203!important;background-color:#020203!important}
 /* Editor controls */
 #mediaTabs button,.kinoteka-view-toggle button{font-size:15px!important;font-weight:600!important}
 body .table-wrap col.media-year-col,body .table-wrap tbody td.media-year-cell{width:110px!important}
-body .table-wrap tbody td.media-year-cell{position:relative;padding-right:44px!important}
+body .table-wrap tbody td.media-year-cell{position:relative;padding-right:48px!important}
 td.media-year-cell .movie-pencil{right:var(--pencil-inset);top:calc(50% - 15px);color:inherit}
 .kinoteka-card-poster{container-type:inline-size}
 .kinoteka-card-poster .movie-pencil{left:9px;bottom:9px;width:29px;height:29px;color:var(--card-accent)}
@@ -5387,7 +5387,8 @@ body:not(.editing-movies) .movie-pencil,body:not(.editing-movies) [data-poster-c
 }
 #kinotekaCardGrid :not(.has-poster) > .kinoteka-poster-caption{
   position:absolute;inset:6%;display:grid;place-items:center;pointer-events:none;
-  font:500 74px Georgia,serif;letter-spacing:0;border:1px solid #ffffff20;border-radius:8px;
+  /* Override the global span typography only inside empty artwork. */
+  font:500 74px/1 Georgia,serif!important;letter-spacing:0;border:1px solid #ffffff20;border-radius:8px;
   color:color-mix(in srgb,var(--tone) 45%,white);opacity:.88;
 }
 #kinotekaCardGrid article:is(:hover,:focus-within) .kinoteka-card-poster{border-color:var(--tone)}
@@ -5404,10 +5405,23 @@ body:not(.editing-movies) .movie-pencil,body:not(.editing-movies) [data-poster-c
   border:1px solid color-mix(in srgb,currentColor 32%,transparent);font-size:14px;
 }
 #kinotekaCardGrid [data-card-score][hidden]{display:none!important}
-#kinotekaCardGrid [data-card-score]{pointer-events:none;cursor:default;right:9px;bottom:9px;width:33px;padding:0}
+#kinotekaCardGrid [data-card-score]{
+  pointer-events:none;cursor:default;right:9px;bottom:9px;width:33px;padding:0;
+  color:var(--card-accent);border-color:color-mix(in srgb,currentColor 58%,#49434b);
+}
+#kinotekaCardGrid :is([data-card-score],[data-poster-choose],.movie-pencil){
+  box-sizing:border-box;height:29px;min-height:29px;bottom:9px;
+}
+#kinotekaCardGrid [data-poster-choose]{
+  font-size:13px!important;font-weight:500!important;line-height:1.2!important;
+  padding:0 5px;color:#dedbe5;background:#0c0c11a6;border-color:#ffffff30;
+}
+#kinotekaCardGrid [data-poster-choose]:is(:hover,:focus-visible){
+  color:#fff;background:#15131bdf;border-color:var(--card-accent);
+}
 body.editing-movies #kinotekaCardGrid [data-poster-choose]{opacity:1!important;pointer-events:auto!important}
 @container (min-width:176px){
-  body.editing-movies #kinotekaCardGrid [data-poster-choose]{right:44px!important}
+  body.editing-movies #kinotekaCardGrid [data-poster-choose]{right:48px!important}
 }
 
 #tbody .favorite-btn:disabled,#movieEdit .movie-star:has(:disabled){visibility:hidden}
