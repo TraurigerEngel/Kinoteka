@@ -36,13 +36,15 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
        return item.evaluate(row=>{
          const cell=row.querySelector('td.title'),dots=row.querySelectorAll('.rating-center .rating-dot');
          for(const dot of dots){
-           const ring=getComputedStyle(dot,'::before');
+           const ring=getComputedStyle(dot);
+           const bounds=dot.getBoundingClientRect(),cellBounds=dot.closest('td').getBoundingClientRect();
+           if(bounds.left<cellBounds.left-0.1||bounds.right>cellBounds.right+0.1)throw Error('Clipped marker');
            if(dot.textContent){
              if(ring.borderRadius!=='50%'||ring.width!==ring.height||parseFloat(ring.width)<22)throw Error('Score circle missing');
-           }else if(ring.content!=='none')throw Error('Unexpected circle');
+           }else if(parseFloat(ring.width)>8)throw Error('Unexpected circle');
          }
          return [dots[0].textContent,dots[1].textContent,getComputedStyle(cell,'::after').display,
-           row.querySelector('input').getBoundingClientRect().left,row.querySelector('.rating-dot-right').getBoundingClientRect().left];
+           row.querySelector('input').getBoundingClientRect().left,dots[1].getBoundingClientRect().left+dots[1].getBoundingClientRect().width/2];
        });
      };
      const ten=await checkScore(10);
@@ -52,6 +54,12 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
      assert.deepEqual(await checkScore(4),['4','4',...ten.slice(2)]);
      await checkScore(10);
      await page.screenshot({path:'forms/table-score.png'});
+     for(const width of [820,1920]){
+       await page.setViewportSize({width,height:1080});
+       await checkScore(10);
+       await page.screenshot({path:'forms/score-'+width+'.png'});
+     }
+     await page.setViewportSize({width:1040,height:820});
      await item.click({button:'right'});
      assert.equal(await page.locator(menu).count(),0);
      await page.waitForFunction(()=>removed.length>0);
