@@ -5632,9 +5632,17 @@ body.editing-movies #kinotekaCardGrid [data-poster-choose]{opacity:1!important;p
 #tbody .rating-center .rating-dot:not(:empty){
   display:inline-flex!important;align-items:center;justify-content:center;
   background:transparent!important;box-shadow:none!important;opacity:1!important;
-  font-size:14px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;
+  position:relative;--score-diameter:24px;
+  font-size:13px;font-weight:650;line-height:1;font-variant-numeric:tabular-nums;
   overflow:visible;white-space:nowrap;user-select:none;
 }
+#tbody .rating-center .rating-dot:not(:empty)::before{
+  content:"";position:absolute;box-sizing:border-box;
+  width:var(--score-diameter);height:var(--score-diameter);
+  border-radius:50%;border:1px solid color-mix(in srgb,currentColor 60%,transparent);
+  background:color-mix(in srgb,currentColor 9%,transparent);
+  left:50%;top:50%;transform:translate(-50%,-50%);
+}
 @media(max-width:860px){
-  #tbody .rating-center .rating-dot:not(:empty){font-size:13px}
+  #tbody .rating-center .rating-dot:not(:empty){--score-diameter:22px;font-size:12px}
 }

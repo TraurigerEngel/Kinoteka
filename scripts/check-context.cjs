@@ -35,6 +35,12 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
        },value);
        return item.evaluate(row=>{
          const cell=row.querySelector('td.title'),dots=row.querySelectorAll('.rating-center .rating-dot');
+         for(const dot of dots){
+           const ring=getComputedStyle(dot,'::before');
+           if(dot.textContent){
+             if(ring.borderRadius!=='50%'||ring.width!==ring.height||parseFloat(ring.width)<22)throw Error('Score circle missing');
+           }else if(ring.content!=='none')throw Error('Unexpected circle');
+         }
          return [dots[0].textContent,dots[1].textContent,getComputedStyle(cell,'::after').display,
            row.querySelector('input').getBoundingClientRect().left,row.querySelector('.rating-dot-right').getBoundingClientRect().left];
        });
