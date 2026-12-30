@@ -32,6 +32,8 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  await page.fill('#search','Test 243');
  assert(await page.isVisible('#searchClear'));
  await page.screenshot({path:'forms/search.png'});
+ await page.waitForTimeout(300);
+ console.log('Clear control',await page.locator('#searchClear').evaluate(b=>[getComputedStyle(b).pointerEvents,getComputedStyle(b).opacity,b.disabled,b.className]));
  await page.click('#searchClear');
  assert.equal(await page.inputValue('#search'),'');
  assert.equal(await page.inputValue('#sort'),'game-desc');
