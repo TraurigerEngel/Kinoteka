@@ -27,7 +27,8 @@ const makeMenu=()=>({
 const ctx={
   games,document:{createElement:makeMenu,body:{appendChild(menu){menu.isConnected=true;}}},
   kinotekaCardGrid:grid,kinotekaViewMode:'cards',closePosterMenu(){},
-  window:{innerWidth:400,innerHeight:300,KinotekaDialog:{confirm:async(msg,options)=>{notices.push([msg,options]);if(confirmationHook)await confirmationHook();return confirmAnswer;}},kinotekaRuntime:{copyText:async str=>{copied.push(str);return copySuccess;}}},
+  openConfirmDialog:async options=>{notices.push([options.message,options]);if(confirmationHook)await confirmationHook();return confirmAnswer;},
+  window:{innerWidth:400,innerHeight:300,kinotekaRuntime:{copyText:async str=>{copied.push(str);return copySuccess;}}},
   toastMsg:(msg,type)=>notices.push([msg,type]),
   deleteEntryAtIndex:async index=>{deleted.push(games[index].id);games.splice(index,1);return true;},
   isEditablePosterShortcutTarget:()=>false,hasOpenPosterShortcutDialog:()=>false,
@@ -58,7 +59,7 @@ vm.runInNewContext(chunk+';this.probe={cardCopyLabel,copyCardNameYear,moveCardTo
   assert.equal(await moveCardToTrash(13),true);
   assert.deepEqual(deleted,[13],'only intended entry id is removed');
   assert(games.some(g=>g.id===11)&&games.some(g=>g.id===12));
-  assert.deepEqual(notices.find(row=>row[0]?.includes('Year 2023'))?.[1]?.okText,'В корзину');
+  assert.deepEqual(notices.find(row=>row[0]?.includes('Year 2023'))?.[1]?.confirmLabel,'В корзину');
   openCardContextMenu(selected,398,298);
   assert(menuEvents.click,'actions menu opens');
   assert.equal(await ctx.probe.moveCardToTrash(12),true);

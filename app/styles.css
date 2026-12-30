@@ -5478,6 +5478,25 @@ dialog:is(#modePicker.editing,#movieEdit) footer button[type=submit]{color:var(-
   border-color:var(--card-accent);background:#17161c;
 }
 
+
+body .library-context-menu{
+  position:fixed;z-index:17010;width:min(256px,calc(100vw - 16px));box-sizing:border-box;
+  padding:5px;display:flex;flex-direction:column;gap:3px;background:rgba(17,17,22,.99);
+  color:#eeeef2;border:1px solid #3c3c45;border-radius:11px;box-shadow:0 12px 32px #0009;
+}
+body .library-context-menu button{
+  display:block;width:100%;margin:0;cursor:pointer;border:1px solid transparent;border-radius:7px;
+  text-align:left;min-height:36px;padding:7px 10px;background:transparent;color:inherit;
+  font:500 14px/1.35 Inter,system-ui,sans-serif!important;transform:none!important;box-shadow:none!important;
+}
+body .library-context-menu button:is(:hover,:focus-visible){
+  outline:none;background:#24242d;border-color:#393944;
+}
+body .library-context-menu button.danger{color:#ff8793}
+body .library-context-menu button.danger:is(:hover,:focus-visible){background:#331c25;border-color:#57303c}
+.library-context-line{border-top:1px solid #303036;margin:1px 5px}
+#tbody tr[data-entry-id]:focus-visible{outline:1px solid var(--active-filter-color);outline-offset:-1px}
+
 /* HF60 — center sorting label and highlight non-default sort, matching active filters.
    The neutral/default A→Я state is not an active filter; reset restores it.
    Keep all changes scoped to sort, not the adjacent Reset control or popup. */

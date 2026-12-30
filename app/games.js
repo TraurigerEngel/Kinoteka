@@ -751,7 +751,7 @@ function handleSelectedCardPasteShortcut(event){
 // Hotfix 33 — safe card actions without additional buttons over the poster.
 // Name copy and removal operate on the same stable SQLite record ID as the table.
 let cardContextMenu=null;
-let cardContextEntryId=null;
+
 let cardContextBusy=false;
 function cardEntryById(id){
   if(!Number.isInteger(id)||id<=0)return null;
@@ -773,58 +773,80 @@ async function copyCardNameYear(entry){
     return true;
   }catch(error){toastMsg('Не удалось скопировать название и год.', 'error');return false;}
 }
-async function moveCardToTrash(entryId){
+async function moveCardToTrash(entryId,row=null){
   if(cardContextBusy)return false;
   const item=cardEntryById(entryId);
   if(!item)return false;
   const label=cardCopyLabel(item);
   cardContextBusy=true;
   try{
-    const accepted=await window.KinotekaDialog?.confirm?.(
-      `Переместить «${label}» в корзину?\nЗапись можно будет восстановить из корзины.`,
-      {title:'Удалить карточку',type:'danger',okText:'В корзину'}
-    );
-    if(accepted!==true)return false;
-    // Index may change while the confirmation is open: resolve by immutable DB id.
+    const accepted=await openConfirmDialog({
+      title:'Переместить в корзину?', subtitle:'Из корзины можно будет восстановить', message:'«'+label+'»',
+      confirmLabel:'В корзину',danger:true
+    });
+    if(!accepted)return false;
     const currentIndex=games.findIndex(g=>Number(g.id)===entryId);
     if(currentIndex<0)return false;
-    closeCardContextMenu();
-    return await deleteEntryAtIndex(currentIndex); // Uses SQLite trash; does not delete the poster file.
+    if(row){
+      if(!row.isConnected||Number(row.dataset.entryId)!==entryId)return false;
+      animateContextDelete(row,currentIndex);
+      return true;
+    }
+    return await deleteEntryAtIndex(currentIndex);
   }finally{cardContextBusy=false;}
 }
 function closeCardContextMenu(){
   cardContextMenu?.remove();
   cardContextMenu=null;
-  cardContextEntryId=null;
 }
-function openCardContextMenu(card,x,y){
-  if(!card?.isConnected)return;
-  const entryId=Number(card.dataset.entryId);
-  if(!cardEntryById(entryId))return;
+function openCardContextMenu(card,x,y,row=null){
+  const origin=row||card;
+  if(!origin?.isConnected||cardContextBusy||origin.dataset.deleting)return;
+  const entryId=Number(origin.dataset.entryId);
+  const entry=cardEntryById(entryId);
+  if(!entry)return;
   closeCardContextMenu();closePosterMenu();
-  kinotekaCardGrid?.querySelectorAll('.kinoteka-film-card.is-selected').forEach(item=>{
-    if(item!==card)item.classList.remove('is-selected');
-  });
-  card.classList.add('is-selected');
+  if(row)selectEntryRow(row);
+  else{
+    kinotekaCardGrid.querySelectorAll('.kinoteka-film-card.is-selected').forEach(item=>{
+      if(item!==card)item.classList.remove('is-selected');
+    });
+    card.classList.add('is-selected');
+  }
   const menu=document.createElement('div');
-  menu.className='kinoteka-card-context-menu';
+  menu.className='kinoteka-card-context-menu library-context-menu';
   menu.setAttribute('role','menu');
-  menu.setAttribute('aria-label','Действия с карточкой');
-  menu.innerHTML=`<button type="button" role="menuitem" data-card-context-action="copy">Скопировать название и год</button><div class="kinoteka-card-context-separator" aria-hidden="true"></div><button type="button" role="menuitem" class="danger" data-card-context-action="trash">Удалить карточку</button>`;
+  menu.setAttribute('aria-label','Действия с записью');
+  menu.innerHTML='<button type="button" role="menuitem" data-card-context-action="copy">Скопировать название и год</button><div class="library-context-line" aria-hidden="true"></div><button type="button" role="menuitem" class="danger" data-card-context-action="trash">Переместить в корзину</button>';
   document.body.appendChild(menu);
-  cardContextMenu=menu;cardContextEntryId=entryId;
+  cardContextMenu=menu;
   const box=menu.getBoundingClientRect();
-  menu.style.left=`${Math.max(8,Math.min(x,window.innerWidth-box.width-8))}px`;
-  menu.style.top=`${Math.max(8,Math.min(y,window.innerHeight-box.height-8))}px`;
+  menu.style.left=Math.max(8,Math.min(x,window.innerWidth-box.width-8))+'px';
+  menu.style.top=Math.max(48,Math.min(y,window.innerHeight-box.height-8))+'px';
+  menu.addEventListener('keydown',event=>{
+    const key=event.key;
+    if(key==='Escape'||key==='Tab'){
+      event.stopPropagation();
+      if(key==='Escape')event.preventDefault();
+      closeCardContextMenu();
+      origin.focus({preventScroll:true});
+      return;
+    }
+    if(!['ArrowDown','ArrowUp','Home','End'].includes(key))return;
+    event.preventDefault();event.stopPropagation();
+    const items=[...menu.querySelectorAll('button')];
+    const index=items.indexOf(document.activeElement);
+    const next=key==='Home'?0:key==='End'?items.length-1:(index+(key==='ArrowDown'?1:-1)+items.length)%items.length;
+    items[next].focus({preventScroll:true});
+  });
   menu.addEventListener('click',async event=>{
     const action=event.target.closest('[data-card-context-action]')?.dataset.cardContextAction;
-    if(!action||cardContextBusy)return;
-    const id=cardContextEntryId;
+    if(!action||cardContextBusy||menu!==cardContextMenu)return;
     closeCardContextMenu();
-    const entry=cardEntryById(id);
-    if(!entry)return;
+    if(!origin.isConnected||cardEntryById(entryId)!==entry)return;
+    origin.focus({preventScroll:true});
     if(action==='copy')await copyCardNameYear(entry);
-    else if(action==='trash')await moveCardToTrash(id);
+    else if(action==='trash')await moveCardToTrash(entryId,row);
   });
   menu.querySelector('button')?.focus({preventScroll:true});
 }
@@ -1066,6 +1088,7 @@ function goToPage(page){
 }
 
 function render(){
+  closeCardContextMenu();
   if(sort.value==='poster-missing')void ensurePosterSortState();
   const allRows=filtered();
   const filteredTotal=allRows.length;
@@ -1153,6 +1176,7 @@ function render(){
         const fragment=document.createDocumentFragment();
         for(const {g,i,name} of pageRows){
           const tr=document.createElement("tr");
+          tr.tabIndex=0;tr.dataset.entryId=String(g.id);
           tr.className=rowClassName(g);
           tr.innerHTML=`<td class="title"><input class="entry-name" data-i="${i}" data-k="game" value="${esc(g.game)}" readonly></td><td class="media-type-cell"><span class="media-meta-inline ${clsForRating(g.rating)}">${esc(g.category||'Фильмы')}</span></td><td class="media-year-cell"><span class="media-meta-inline ${clsForRating(g.rating)}">${g.year??'—'}${moviePencil(i,g)}</span></td><td class="rating-cell"><div class="rating-center"><span class="rating-dot rating-dot-left" aria-hidden="true"></span><span class="media-meta-inline ${clsForRating(g.rating)}" data-movie-status data-points="${validScore10(g.score10)?g.score10:''}">${esc(g.rating)}</span><span class="rating-dot rating-dot-right" aria-hidden="true"></span></div></td><td><button type="button" class="favorite-btn ${g.favorite?"on":""}" data-fav="${i}" ${!showFavoriteButton(g)?"disabled":""} aria-label="${g.favorite?"Убрать из избранного":"Добавить в избранное"}">${g.favorite?"★":"☆"}</button></td>`;
           fragment.appendChild(tr);
@@ -1287,7 +1311,7 @@ async function copyEntryNameFromRow(row){
   if(!row || !tbody.contains(row))return false;
   const nameInput=row.querySelector(".entry-name");
   if(!nameInput)return false;
-  const yearCell=row.querySelector(".media-year-cell"); const y=yearCell?.textContent?.trim(); const text=`${String(nameInput.value||"")}${y&&y!=="—"?` ${y}`:""}`;
+  const yearCell=row.querySelector(".media-year-cell"); const y=yearCell?.textContent?.trim(); const text=cardCopyLabel({game:nameInput.value,year:y});
   try{
     if(typeof window.kinotekaRuntime?.copyText === "function") {
       const copied=await window.kinotekaRuntime.copyText(text);
@@ -1328,6 +1352,8 @@ tbody.addEventListener("click",async e=>{
 
 function animateContextDelete(row,index){
   if(!row || row.dataset.deleting === "1" || !tbody.contains(row) || !row.querySelector(".entry-name"))return;
+  const target=games[index];
+  if(!target||Number(target.id)!==Number(row.dataset.entryId))return;
   row.dataset.deleting="1";
   const rows=[...tbody.querySelectorAll("tr")];
   const positions=new Map();
@@ -1351,6 +1377,8 @@ function animateContextDelete(row,index){
 
   Promise.all(animations.map(a=>a.finished.catch(()=>null))).then(async()=>{
     if(!row.isConnected)return;
+    index=games.indexOf(target);
+    if(index<0){animations.forEach(a=>a.cancel());row.classList.remove("row-context-delete");delete row.dataset.deleting;return;}
     const ok=typeof deleteEntryAtIndex==="function" ? await deleteEntryAtIndex(index) : false;
     if(!ok){
       animations.forEach(a=>a.cancel());
@@ -1381,19 +1409,23 @@ function animateContextDelete(row,index){
   });
 }
 
-document.addEventListener("contextmenu",e=>{
-  const row=e.target.closest("#tbody tr");
-  if(!row || !tbody.contains(row) || !row.querySelector(".entry-name"))return;
-  e.preventDefault();
-  e.stopPropagation();
-  const active=document.activeElement;
-  if(active && active instanceof HTMLElement && active.closest("#tbody tr"))active.blur();
-  const selection=window.getSelection();
-  if(selection)selection.removeAllRanges();
-  const input=row.querySelector(".entry-name");
-  const index=Number(input?.dataset.i);
-  if(Number.isInteger(index))animateContextDelete(row,index);
+tbody.addEventListener('contextmenu',event=>{
+  const row=event.target.closest('tr[data-entry-id]');
+  if(!row)return;
+  event.preventDefault();event.stopPropagation();
+  openCardContextMenu(null,event.clientX,event.clientY,row);
 });
+document.addEventListener('keydown',event=>{
+  if(event.defaultPrevented||event.repeat||!(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10')))return;
+  const row=event.target.closest('#tbody tr[data-entry-id]');
+  const card=event.target.closest('.kinoteka-film-card');
+  if(!row&&!card)return;
+  event.preventDefault();event.stopPropagation();
+  const r=(row||card).getBoundingClientRect();
+  openCardContextMenu(card,r.left+20,r.top+(row?18:42),row);
+},true);
+window.addEventListener('blur',closeCardContextMenu);
+
 
 
 function populateMediaYearFilter(){
@@ -1513,7 +1545,7 @@ document.addEventListener('pointerdown',event=>{
 });
 
 // Context actions are ephemeral and must never outlive the view.
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&cardContextMenu){event.preventDefault();closeCardContextMenu();}},true);
+
 window.addEventListener('scroll',closeCardContextMenu,true);
 window.addEventListener('resize',closeCardContextMenu);
 
