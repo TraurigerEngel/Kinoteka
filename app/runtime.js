@@ -98,7 +98,8 @@ document.addEventListener("keydown",e=>{
   const target=e.target;
   const editing=target&&(target.tagName==="INPUT"||target.tagName==="TEXTAREA"||target.tagName==="SELECT"||target.isContentEditable);
   if(e.ctrlKey&&!e.altKey&&!e.metaKey&&e.code==="KeyZ"){
-    if(editing||e.repeat||e.shiftKey||e.defaultPrevented)return;
+    if(editing)return;
+    if(e.repeat||e.shiftKey||e.defaultPrevented)return;
     const resetButton=$("reset");
     if(resetButton&&!resetButton.disabled){e.preventDefault();e.stopPropagation();resetButton.click();}
     return;
