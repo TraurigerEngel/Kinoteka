@@ -5448,6 +5448,10 @@ dialog:is(#modePicker.editing,#movieEdit) footer button[type=submit]{color:var(-
 }
 #pagination .pageJump[aria-invalid=true]:focus{border-color:var(--dislike)!important}
 
+.toolbar .search-wrap #search,.toolbar [class$="-sort-control"] button,.toolbar [class$="-sort-control"] button span,
+.kinoteka-select-menu-sort .kinoteka-select-option{
+ font-family:"Segoe UI",sans-serif!important;font-size:15px!important;font-weight:400!important;letter-spacing:normal!important
+}
 /* Clear just the query, keeping active filters and sort. */
 .toolbar .search-wrap{position:relative!important;isolation:isolate}
 .toolbar .search-wrap #search{position:relative!important;z-index:0!important}

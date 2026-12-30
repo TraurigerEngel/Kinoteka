@@ -192,12 +192,6 @@ async function ensurePosterSortState(){
   }catch(e){console.warn('[Kinoteka HF52] Не удалось проверить наличие постеров:',e);}
   finally{posterSortPending=false;}
 }
-$('searchClear').addEventListener('click',()=>{
-  search.value='';
-  search.dispatchEvent(new Event('input',{bubbles:true}));
-  search.focus({preventScroll:true});
-});
-
 function getSortedRows(){
   const sortKey=sort.value;
   const cacheKey=sortKey;
@@ -1664,3 +1658,10 @@ movieForm.onsubmit=async event=>{
     movieError.textContent=err.message||'Ошибка сохранения записи или постера.';
   }finally{movieBusy=movieForm.inert=false;}
 };
+
+$('searchClear').addEventListener('click',()=>{
+  search.value='';
+  search.dispatchEvent(new Event('input',{bubbles:true}));
+  search.focus({preventScroll:true});
+});
+

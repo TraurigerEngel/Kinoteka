@@ -5,7 +5,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  page.setDefaultTimeout(5000);
  page.on('pageerror',e=>console.log('Page error',e.message));
  try{
- await page.addInitScript(()=>{window.__TAURI__={core:{invoke:async cmd=>cmd==='library_state'?{games:'[]',entries:'[]',trash:'[]',state:JSON.stringify({items:[],favorites:[],trash:[]}),revision:0,ui:null}:cmd==='prepare_viewport'?1920:{ok:true}}}});
+ await page.addInitScript(()=>{window.__TAURI__={core:{invoke:async cmd=>cmd==='library_state'?{games:'[]',entries:'[]',trash:'[]',state:JSON.stringify({items:[],favorites:[],trash:[]}),revision:0,ui:JSON.stringify({sort:'score-asc',search:'',mediaCategory:'Все'})}:cmd==='prepare_viewport'?1920:{ok:true}}}});
  await page.goto(require('node:url').pathToFileURL(require('node:path').resolve('app/index.html')).href);
  await page.waitForTimeout(650);
  await page.waitForFunction(()=>typeof refreshDuplicateSet==="function");
@@ -26,13 +26,15 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
    await page.getByText(name,{exact:true}).filter({visible:true}).last().click();
    assert.equal(await page.inputValue('#sort'),value);
  };
+ assert.equal(await page.inputValue('#sort'),'score-asc');
+ assert.match(await page.locator(trigger).innerText(),/Оценка/);
  await page.click(table);
  await choose('game-desc');
  assert.equal(await page.evaluate(()=>filtered()[0].g.game),'Test 249');
  await page.fill('#search','Test 243');
  assert(await page.isVisible('#searchClear'));
  await page.screenshot({path:'forms/search.png'});
- await page.waitForTimeout(300);
+
  console.log('Clear control',await page.locator('#searchClear').evaluate(b=>[getComputedStyle(b).pointerEvents,getComputedStyle(b).opacity,b.disabled,b.className]));
  await page.click('#searchClear');
  assert.equal(await page.inputValue('#search'),'');
