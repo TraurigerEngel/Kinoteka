@@ -162,7 +162,7 @@ function scheduleSaveUI(){
   clearTimeout(saveUITimer);
   saveUITimer=setTimeout(()=>{saveUI();saveUITimer=null},250);
 }
-function loadUI(){try{const raw=db.getUISync();if(!raw){quickFilter="";return}const u=JSON.parse(raw)||{};search.value=u.search||"";sort.value=[...sort.options].some(o=>o.value===u.sort)?u.sort:"game-asc";if(u.sort==="random")scheduleSaveUI();quickFilter="";mediaCategory=u.mediaCategory||"Все";mediaYear=u.mediaYear||"";kinotekaViewMode=u.viewMode==="cards"?"cards":"table";if(mediaCategoryFilter)mediaCategoryFilter.value=mediaCategory;if(mediaYearFilter)mediaYearFilter.value=mediaYear}catch(e){quickFilter="";console.warn("Не удалось восстановить настройки интерфейса:",e)}}
+function loadUI(){try{const raw=db.getUISync();if(!raw){quickFilter="";return}const u=JSON.parse(raw)||{};search.value=u.search||"";sort.value=[...sort.options].some(o=>o.value===u.sort)?u.sort:"game-asc";sort.dispatchEvent(new Event('sort-restored'));if(u.sort==="random")scheduleSaveUI();quickFilter="";mediaCategory=u.mediaCategory||"Все";mediaYear=u.mediaYear||"";kinotekaViewMode=u.viewMode==="cards"?"cards":"table";if(mediaCategoryFilter)mediaCategoryFilter.value=mediaCategory;if(mediaYearFilter)mediaYearFilter.value=mediaYear}catch(e){quickFilter="";console.warn("Не удалось восстановить настройки интерфейса:",e)}}
 
 function positionToastStack(stack){
   if(!stack) return;

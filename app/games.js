@@ -1658,3 +1658,10 @@ movieForm.onsubmit=async event=>{
     movieError.textContent=err.message||'Ошибка сохранения записи или постера.';
   }finally{movieBusy=movieForm.inert=false;}
 };
+
+$('searchClear').addEventListener('click',()=>{
+  search.value='';
+  search.dispatchEvent(new Event('input',{bubbles:true}));
+  search.focus({preventScroll:true});
+});
+

@@ -252,6 +252,7 @@
     });
     trigger.addEventListener('keydown', event => onTriggerKeydown(event, select));
     select.addEventListener('change', () => sync(select));
+    if(select.id==='sort')select.addEventListener('sort-restored',()=>sync(select));
     select.addEventListener('focus', () => trigger.focus({ preventScroll:true }));
     const observer = new MutationObserver(() => sync(select));
     observer.observe(select, { childList:true, subtree:true, attributes:true, attributeFilter:['disabled','class','hidden'] });
