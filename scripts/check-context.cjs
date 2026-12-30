@@ -27,24 +27,40 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
    if(view===table){
      await item.locator(ig?'.game-name':'.entry-name').click();
      assert.deepEqual(await page.evaluate(()=>copied.splice(0)),['Контекст']);
-     assert.equal(await item.locator('.title-score').innerText(),'10');
+     assert.equal(await item.locator('.rating-dot-left').innerText(),'');
+     assert.equal(await item.locator('.rating-dot-right').innerText(),'10');
      const checkScore=async value=>{
        await page.evaluate(value=>{
          games[0].score10=value;games[0].extra_json=JSON.stringify({igScore10:value});
          filteredCache=sortedRowsCache=null;render();
        },value);
        return item.evaluate(row=>{
-         const cell=row.querySelector('td.title'),score=cell.querySelector('.title-score');
-         return [score.textContent,getComputedStyle(cell,'::after').display==='none',
-           row.querySelector('input').getBoundingClientRect().left,row.querySelector('.rating-dot-right').getBoundingClientRect().left];
+         const cell=row.querySelector('td.title'),dots=row.querySelectorAll('.rating-center .rating-dot');
+         for(const dot of dots){
+           const ring=getComputedStyle(dot);
+           const bounds=dot.getBoundingClientRect(),cellBounds=dot.closest('td').getBoundingClientRect();
+           if(bounds.left<cellBounds.left-0.1||bounds.right>cellBounds.right+0.1)throw Error('Clipped marker');
+           if(dot.textContent){
+             if(ring.borderTopWidth!=='0px'||ring.backgroundColor!=='rgba(0, 0, 0, 0)'||ring.boxShadow!=='none'||ring.borderRadius!=='0px')throw Error('Unexpected score decoration');
+           }else if(parseFloat(ring.width)>8)throw Error('Unexpected circle');
+         }
+         return [dots[0].textContent,dots[1].textContent,getComputedStyle(cell,'::after').display,
+           dots[0].nextElementSibling.getBoundingClientRect().left,row.querySelector('input').getBoundingClientRect().left,dots[1].getBoundingClientRect().left+dots[1].getBoundingClientRect().width/2];
        });
      };
      const ten=await checkScore(10);
-     assert.deepEqual(ten.slice(0,2),['10',true]);
-     assert.deepEqual(await checkScore(null),['',false,...ten.slice(2)]);
-     assert.deepEqual(await checkScore(4),['4',true,...ten.slice(2)]);
+     assert.deepEqual(ten.slice(0,2),['','10']);
+     assert.notEqual(ten[2],'none');
+     assert.deepEqual(await checkScore(null),['','',...ten.slice(2)]);
+     assert.deepEqual(await checkScore(4),['','4',...ten.slice(2)]);
      await checkScore(10);
      await page.screenshot({path:'forms/table-score.png'});
+     for(const width of [820,1920]){
+       await page.setViewportSize({width,height:1080});
+       await checkScore(10);
+       await page.screenshot({path:'forms/score-'+width+'.png'});
+     }
+     await page.setViewportSize({width:1040,height:820});
      await item.click({button:'right'});
      assert.equal(await page.locator(menu).count(),0);
      await page.waitForFunction(()=>removed.length>0);

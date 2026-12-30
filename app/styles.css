@@ -5628,16 +5628,28 @@ body.editing-movies #kinotekaCardGrid [data-poster-choose]{opacity:1!important;p
 
 #tbody .favorite-btn:disabled,#movieEdit .movie-star:has(:disabled){visibility:hidden}
 
-/* A score replaces the title dot without moving the text or the status. */
-#tbody .title-score:empty,#tbody td.title:has(> .title-score:not(:empty))::after{display:none}
-#tbody .title-score{
-  position:absolute;left:5px;width:26px;top:50%;transform:translateY(-50%);
-  text-align:center;font-size:14px;font-weight:700;line-height:1;
-  font-variant-numeric:tabular-nums;pointer-events:none;user-select:none;
-  color:var(--normal);
+/* Reserve equal space for the left dot and the right score or dot. */
+#tbody td.rating-cell .rating-center{
+  --score-size:24px;
+  display:grid!important;grid-template-columns:var(--score-size) minmax(0,152px) var(--score-size)!important;
+  gap:0!important;align-items:center!important;justify-content:center!important;
 }
-#tbody .rating-liked .title-score{color:var(--like)}
-#tbody .rating-disliked .title-score{color:var(--dislike)}
-#tbody .rating-planned .title-score{color:var(--planned)}
-#tbody .rating-in-progress .title-score{color:var(--progress)}
-#tbody :is(.rating-favorite,.favorite-row) .title-score{color:var(--favorite)}
+#tbody td.rating-cell .rating-center > :nth-child(2){
+  grid-column:2;grid-row:1;width:100%;text-align:center;justify-self:center
+}
+#tbody .rating-center .rating-dot-right:not(:empty){
+  display:inline-flex!important;align-items:center;justify-content:center;
+  box-sizing:border-box;width:var(--score-size)!important;height:var(--score-size)!important;
+  background:transparent!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;opacity:1!important;
+  font-size:13px;font-weight:650;line-height:1;font-variant-numeric:tabular-nums;
+  white-space:nowrap;user-select:none
+}
+@media(max-width:1050px){
+  #tbody td.rating-cell .rating-center{--score-size:22px}
+  #tbody .rating-center .rating-dot-right:not(:empty){font-size:12px}
+  #tbody td.rating-cell .rating-center > :nth-child(2){font-size:14px}
+}
+@media(max-width:860px){
+  #tbody td.rating-cell .rating-center > :nth-child(2){font-size:13px}
+}
