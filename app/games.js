@@ -773,7 +773,7 @@ async function copyCardNameYear(entry){
     return true;
   }catch(error){toastMsg('Не удалось скопировать название и год.', 'error');return false;}
 }
-async function moveCardToTrash(entryId,row=null){
+async function moveCardToTrash(entryId){
   if(cardContextBusy)return false;
   const item=cardEntryById(entryId);
   if(!item)return false;
@@ -787,11 +787,6 @@ async function moveCardToTrash(entryId,row=null){
     if(!accepted)return false;
     const currentIndex=games.findIndex(g=>Number(g.id)===entryId);
     if(currentIndex<0)return false;
-    if(row){
-      if(!row.isConnected||Number(row.dataset.entryId)!==entryId)return false;
-      animateContextDelete(row,currentIndex);
-      return true;
-    }
     return await deleteEntryAtIndex(currentIndex);
   }finally{cardContextBusy=false;}
 }
@@ -799,15 +794,14 @@ function closeCardContextMenu(){
   cardContextMenu?.remove();
   cardContextMenu=null;
 }
-function openCardContextMenu(card,x,y,row=null){
-  const origin=row||card;
+function openCardContextMenu(card,x,y){
+  const origin=card;
   if(!origin?.isConnected||cardContextBusy||origin.dataset.deleting)return;
   const entryId=Number(origin.dataset.entryId);
   const entry=cardEntryById(entryId);
   if(!entry)return;
   closeCardContextMenu();closePosterMenu();
-  if(row)selectEntryRow(row);
-  else{
+  {
     kinotekaCardGrid.querySelectorAll('.kinoteka-film-card.is-selected').forEach(item=>{
       if(item!==card)item.classList.remove('is-selected');
     });
@@ -846,7 +840,7 @@ function openCardContextMenu(card,x,y,row=null){
     if(!origin.isConnected||cardEntryById(entryId)!==entry)return;
     origin.focus({preventScroll:true});
     if(action==='copy')await copyCardNameYear(entry);
-    else if(action==='trash')await moveCardToTrash(entryId,row);
+    else if(action==='trash')await moveCardToTrash(entryId);
   });
   menu.querySelector('button')?.focus({preventScroll:true});
 }
@@ -1145,6 +1139,7 @@ function render(){
     if(tableRenderCacheKey && pageRows.length && previousIdentity===identityKey && previousRows.length===pageRows.length){
       pageRows.forEach(({g,i,name},index)=>{
         const tr=previousRows[index];
+        tr.dataset.entryId=String(g.id);
         tr.className=rowClassName(g);
         const input=tr.querySelector(".entry-name");
         if(input){
@@ -1176,7 +1171,7 @@ function render(){
         const fragment=document.createDocumentFragment();
         for(const {g,i,name} of pageRows){
           const tr=document.createElement("tr");
-          tr.tabIndex=0;tr.dataset.entryId=String(g.id);
+          tr.dataset.entryId=String(g.id);
           tr.className=rowClassName(g);
           tr.innerHTML=`<td class="title"><input class="entry-name" data-i="${i}" data-k="game" value="${esc(g.game)}" readonly></td><td class="media-type-cell"><span class="media-meta-inline ${clsForRating(g.rating)}">${esc(g.category||'Фильмы')}</span></td><td class="media-year-cell"><span class="media-meta-inline ${clsForRating(g.rating)}">${g.year??'—'}${moviePencil(i,g)}</span></td><td class="rating-cell"><div class="rating-center"><span class="rating-dot rating-dot-left" aria-hidden="true"></span><span class="media-meta-inline ${clsForRating(g.rating)}" data-movie-status data-points="${validScore10(g.score10)?g.score10:''}">${esc(g.rating)}</span><span class="rating-dot rating-dot-right" aria-hidden="true"></span></div></td><td><button type="button" class="favorite-btn ${g.favorite?"on":""}" data-fav="${i}" ${!showFavoriteButton(g)?"disabled":""} aria-label="${g.favorite?"Убрать из избранного":"Добавить в избранное"}">${g.favorite?"★":"☆"}</button></td>`;
           fragment.appendChild(tr);
@@ -1311,7 +1306,7 @@ async function copyEntryNameFromRow(row){
   if(!row || !tbody.contains(row))return false;
   const nameInput=row.querySelector(".entry-name");
   if(!nameInput)return false;
-  const yearCell=row.querySelector(".media-year-cell"); const y=yearCell?.textContent?.trim(); const text=cardCopyLabel({game:nameInput.value,year:y});
+  const yearCell=row.querySelector(".media-year-cell"); const y=yearCell?.textContent?.trim(); const text=`${String(nameInput.value||"")}${y&&y!=="—"?` ${y}`:""}`;
   try{
     if(typeof window.kinotekaRuntime?.copyText === "function") {
       const copied=await window.kinotekaRuntime.copyText(text);
@@ -1409,11 +1404,18 @@ function animateContextDelete(row,index){
   });
 }
 
-tbody.addEventListener('contextmenu',event=>{
-  const row=event.target.closest('tr[data-entry-id]');
-  if(!row)return;
-  event.preventDefault();event.stopPropagation();
-  openCardContextMenu(null,event.clientX,event.clientY,row);
+document.addEventListener("contextmenu",e=>{
+  const row=e.target.closest("#tbody tr");
+  if(!row || !tbody.contains(row) || !row.querySelector(".entry-name"))return;
+  e.preventDefault();
+  e.stopPropagation();
+  const active=document.activeElement;
+  if(active && active instanceof HTMLElement && active.closest("#tbody tr"))active.blur();
+  const selection=window.getSelection();
+  if(selection)selection.removeAllRanges();
+  const input=row.querySelector(".entry-name");
+  const index=Number(input?.dataset.i);
+  if(Number.isInteger(index))animateContextDelete(row,index);
 });
 window.addEventListener('keydown',event=>{
   if(cardContextMenu){
@@ -1422,13 +1424,13 @@ window.addEventListener('keydown',event=>{
   }
   if(event.defaultPrevented||event.repeat||!(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10')))return;
   const target=event.target===document.body
-    ? [...document.querySelectorAll('#tbody tr[data-selected="1"],.kinoteka-film-card.is-selected')].find(el=>el.getClientRects().length) : event.target;
-  const row=target?.closest('#tbody tr[data-entry-id]');
+    ? [...document.querySelectorAll('.kinoteka-film-card.is-selected')].find(el=>el.getClientRects().length) : event.target;
+  if(target?.closest('#tbody tr')){event.preventDefault();return;}
   const card=target?.closest('.kinoteka-film-card');
-  if(!row&&!card)return;
+  if(!card)return;
   event.preventDefault();event.stopPropagation();
-  const r=(row||card).getBoundingClientRect();
-  openCardContextMenu(card,r.left+20,r.top+(row?18:42),row);
+  const r=card.getBoundingClientRect();
+  openCardContextMenu(card,r.left+20,r.top+42);
 },true);
 window.addEventListener('blur',closeCardContextMenu);
 

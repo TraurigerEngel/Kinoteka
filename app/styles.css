@@ -5495,7 +5495,7 @@ body .library-context-menu button:is(:hover,:focus-visible){
 body .library-context-menu button.danger{color:#ff8793}
 body .library-context-menu button.danger:is(:hover,:focus-visible){background:#331c25;border-color:#57303c}
 .library-context-line{border-top:1px solid #303036;margin:1px 5px}
-#tbody tr[data-entry-id]:focus-visible{outline:1px solid var(--active-filter-color);outline-offset:-1px}
+
 
 /* HF60 — center sorting label and highlight non-default sort, matching active filters.
    The neutral/default A→Я state is not an active filter; reset restores it.
@@ -5628,6 +5628,21 @@ body.editing-movies #kinotekaCardGrid [data-poster-choose]{opacity:1!important;p
 
 #tbody .favorite-btn:disabled,#movieEdit .movie-star:has(:disabled){visibility:hidden}
 
-#tbody [data-movie-status]:not([data-points=""])::after{content:" · " attr(data-points);font-size:13px}
-
-
+/* The score occupies a dedicated track even when neighbouring rows have no score. */
+.table-wrap table col.rating-col,.table-wrap #tbody td.rating-cell{width:224px!important}
+.table-wrap #tbody td.rating-cell{padding-inline:6px!important}
+#tbody td.rating-cell .rating-center{
+  display:grid!important;grid-template-columns:8px 148px 8px 30px!important;
+  column-gap:6px!important;align-items:center!important;justify-content:center!important;
+}
+#tbody td.rating-cell .rating-center > [data-points]{
+  grid-column:2;grid-row:1;width:100%;text-align:center;position:static;
+}
+#tbody td.rating-cell [data-points]:not([data-points=""])::after{
+  content:attr(data-points);position:absolute;grid-column:4;grid-row:1;
+  inset:0;margin:auto;display:grid;place-items:center;box-sizing:border-box;
+  width:26px;height:24px;border-radius:6px;
+  font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1;
+  border:1px solid color-mix(in srgb,currentColor 40%,transparent);
+  background:color-mix(in srgb,currentColor 8%,transparent);
+}

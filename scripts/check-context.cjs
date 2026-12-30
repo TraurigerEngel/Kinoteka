@@ -13,17 +13,28 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  const cards=ig?'[data-view="cards"]':'[data-kinoteka-view="cards"]';
  const table=cards.replace('cards','table');
  await page.evaluate(ig=>{
-   games=[{id:11,game:'Контекст',year:2020,category:'Фильмы',rating:'Понравилось',favorite:false,extra_json:'{}'}];
+   games=[{id:11,game:'Контекст',year:2020,category:'Фильмы',rating:'Понравилось',favorite:false,score10:10,extra_json:JSON.stringify({igScore10:10})}];
    window.removed=[];window.copied=[];
    const remove=async index=>{removed.push(games[index].id);return false};
-   if(ig){deleteGameAtIndex=remove;copyCardTitle=g=>copied.push(g.game)}
-   else{deleteEntryAtIndex=remove;copyCardNameYear=g=>copied.push(cardCopyLabel(g))}
+   if(ig){copyGameNameFromRow=row=>copied.push(row.querySelector('.game-name').value);deleteGameAtIndex=remove;copyCardTitle=g=>copied.push(g.game)}
+   else{copyEntryNameFromRow=row=>copied.push(row.querySelector('.entry-name').value);deleteEntryAtIndex=remove;copyCardNameYear=g=>copied.push(cardCopyLabel(g))}
    filteredCache=sortedRowsCache=null;refreshDuplicateSet();render();
  },ig);
  const menu='.library-context-menu';
  for(const view of [table,cards]){
    await page.click(view);
    const item=page.locator(view===table?'#tbody tr':ig?'.ig-card':'.kinoteka-film-card').first();
+   if(view===table){
+     await item.locator(ig?'.game-name':'.entry-name').click();
+     assert.deepEqual(await page.evaluate(()=>copied.splice(0)),['Контекст']);
+     assert.equal(await item.locator('.rating-center [data-points]').getAttribute('data-points'),'10');
+     await page.screenshot({path:'forms/table-score.png'});
+     await item.click({button:'right'});
+     assert.equal(await page.locator(menu).count(),0);
+     await page.waitForFunction(()=>removed.length>0);
+     assert.deepEqual(await page.evaluate(()=>removed.splice(0)),[11]);
+     continue;
+   }
    await item.click({button:'right'});
    await page.waitForSelector(menu);
    await page.waitForTimeout(740);
