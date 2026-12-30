@@ -192,6 +192,12 @@ async function ensurePosterSortState(){
   }catch(e){console.warn('[Kinoteka HF52] Не удалось проверить наличие постеров:',e);}
   finally{posterSortPending=false;}
 }
+$('searchClear').addEventListener('click',()=>{
+  search.value='';
+  search.dispatchEvent(new Event('input',{bubbles:true}));
+  search.focus({preventScroll:true});
+});
+
 function getSortedRows(){
   const sortKey=sort.value;
   const cacheKey=sortKey;

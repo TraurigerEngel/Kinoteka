@@ -130,6 +130,7 @@ if(e.key==="Escape"){
 function initializeKinotekaLibrary(){
   fillFilters();
   loadUI();
+  sort.dispatchEvent(new Event('sort-restored'));
   updateResetButtonState();
   let restoredFromDb=null;
   try{
