@@ -16,6 +16,13 @@ jobs:
           node-version: '22.x'
       - run: npm install --ignore-scripts --no-save --no-audit --no-fund playwright-core@1.55.0
       - run: node scripts/check-reset.cjs
+      - run: mkdir forms; node scripts/check-forms.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forms-check
+          path: forms/*
+          retention-days: 1
   build:
     runs-on: windows-2022
     timeout-minutes: 50
@@ -47,7 +54,7 @@ jobs:
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Kinoteka_Reset_Fix01
+          name: Kinoteka_Forms_Fix03
           path: Release/*/Kinoteka.exe
           if-no-files-found: error
           retention-days: 14

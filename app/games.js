@@ -2,20 +2,55 @@ const ADD_ROW_DEFAULT_RATING="Запланировано";
 let addRowUid=0;
 
 function addRowTemplate(index){
-  const uid=++addRowUid; const row=document.createElement('div'); row.className='kinoteka-entry-row'; row.dataset.rowUid=String(uid);
-  row.innerHTML=`<input class="kinoteka-entry-name" type="text" autocomplete="off" placeholder="Название" aria-label="Название ${index}"><select class="kinoteka-entry-category" aria-label="Тип ${index}"><option>Фильмы</option><option>Сериалы</option><option>Анимация</option></select><input class="kinoteka-entry-year" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{0,4}" autocomplete="off" placeholder="Год" aria-label="Год ${index}"><div class="kinoteka-entry-rating-wrap"><select class="kinoteka-entry-rating" aria-label="Оценка ${index}">${ratingOptionList()}</select></div>${index>1?`<button type="button" class="kinoteka-entry-remove" aria-label="Удалить строку">${lucideSvg('x',{size:16})}</button>`:''}<div class="kinoteka-entry-error" aria-live="polite"></div>`;
-  const input=row.querySelector('.kinoteka-entry-name'),rating=row.querySelector('.kinoteka-entry-rating');
-  const category=row.querySelector('.kinoteka-entry-category'); category.value=mediaCategory!=='Все'?mediaCategory:'Фильмы';
-  row.addEventListener('focusin',()=>syncAddModalActionAccent(row));
-  rating.value=ADD_ROW_DEFAULT_RATING;
-  input.addEventListener('input',()=>validateAddRows(false));
-  rating.addEventListener('change',()=>syncEntryRatingClass(rating));
-  const cat=row.querySelector('.kinoteka-entry-category'); const year=row.querySelector('.kinoteka-entry-year');
-  cat?.addEventListener('change',()=>validateAddRows(false));
-  year?.addEventListener('input',()=>{const clean=String(year.value||'').replace(/\D+/g,'').slice(0,4);if(year.value!==clean)year.value=clean;validateAddRows(false);});
-  row.querySelector('.kinoteka-entry-remove')?.addEventListener('click',()=>{const fallback=row.previousElementSibling||row.nextElementSibling;row.remove();renumberAddRows();validateAddRows(false);syncAddModalActionAccent(fallback||document.querySelector('#entryEntries .kinoteka-entry-row'));});
-  syncEntryRatingClass(rating); return row;
+  const row=document.createElement("div");
+  row.dataset.rowUid=String(++addRowUid);
+  row.className="kinoteka-entry-row entry-panel";
+  row.innerHTML=`<label class="wide">Название<input class="kinoteka-entry-name" type="text" autocomplete="off" placeholder="Название"></label>
+<label>Категория<select data-kinoteka-native-select="1" class="kinoteka-entry-category"><option>Фильмы</option><option>Сериалы</option><option>Анимация</option></select></label><label>Год<input class="kinoteka-entry-year" type="text" inputmode="numeric" maxlength="4" placeholder="Не указан" autocomplete="off"></label>
+<section class="status-row"><label>Статус<select data-kinoteka-native-select="1" class="kinoteka-entry-rating status-field">${ratingOptionList()}</select></label>
+<label>Оценка<select data-kinoteka-native-select="1" class="score-field"><option value="">Без оценки</option>${Array.from({length:10},(_,i)=>'<option>'+(i+1)+'</option>').join('')}</select></label>
+<label class="entry-star"><input type="checkbox" class="kinoteka-entry-favorite-input" aria-label="В избранном"><span></span></label></section>
 
+${index>1?'<button type="button" class="kinoteka-entry-remove" aria-label="Удалить строку">×</button>':''}
+<div class="kinoteka-entry-error" aria-live="polite"></div>`;
+  const title=row.querySelector(".kinoteka-entry-name"),rating=row.querySelector(".status-field");
+  const score=row.querySelector(".score-field"),star=row.querySelector(".entry-star input");
+  rating.value=ADD_ROW_DEFAULT_RATING;
+  title.oninput=()=>validateAddRows(false);
+  const cat=row.querySelector(".kinoteka-entry-category"),year=row.querySelector(".kinoteka-entry-year");
+  cat.value=mediaCategory==="Все"?"Фильмы":mediaCategory;
+  cat.onchange=()=>validateAddRows(false);
+  year.oninput=()=>{year.value=year.value.replace(/\D/g,"").slice(0,4);validateAddRows(false)};
+  function focusRow(){
+    row.parentElement?.querySelector(".accent-row")?.classList.remove("accent-row");
+    row.classList.add("accent-row");
+    syncAddModalActionAccent(row);
+  }
+  row.addEventListener("focusin",focusRow);
+  row.addEventListener("pointerdown",focusRow);
+  function sync(){
+    star.disabled=rating.value!=="Понравилось";
+    if(star.disabled)star.checked=false;
+    syncEntryRatingClass(rating);
+    row.classList.toggle("is-favorite",star.checked);
+    focusRow();
+  }
+  score.onchange=()=>{
+    if(score.value)rating.value=score10Status(+score.value);
+    sync();
+  };
+  rating.onchange=()=>{
+    if(score.value&&!["Запланировано","Смотрю",score10Status(+score.value)].includes(rating.value))score.value="";
+    sync();
+  };
+  star.onchange=sync;
+  row.querySelector(".kinoteka-entry-remove")?.addEventListener("click",()=>{
+    const fallback=row.previousElementSibling||row.nextElementSibling;
+    row.remove();renumberAddRows();validateAddRows(false);
+    fallback?.querySelector(".kinoteka-entry-name")?.focus();
+  });
+  sync();
+  return row;
 }
 function syncAddModalActionAccent(row){
   const modal=document.querySelector('#modal .unified-add-modal');
@@ -46,18 +81,21 @@ function syncRatingMarker(select){
 
 function renumberAddRows(){
   const rows=[...document.querySelectorAll('#entryEntries .kinoteka-entry-row')];
+  $("saveAdd").textContent=rows.length===1?"Добавить запись":"Добавить записи";
   rows.forEach((row,i)=>{
+    row.classList.toggle("accent-row",i===rows.length-1);
+    row.querySelector(".score-field").setAttribute("aria-label","Оценка "+(i+1));
     const n=i+1;
     const input=row.querySelector('.kinoteka-entry-name');
     const rating=row.querySelector('.kinoteka-entry-rating');
     if(input){input.setAttribute('aria-label',`Название записи ${n}`);}
-    if(rating){rating.setAttribute('aria-label',`Оценка записи ${n}`);}
+    if(rating){rating.setAttribute('aria-label','Статус '+n);}
     const remove=row.querySelector('.kinoteka-entry-remove');
     if(remove)remove.setAttribute('aria-label',`Удалить строку ${n}`);
   });
 }
 
-function getAddRows(){return [...document.querySelectorAll('#entryEntries .kinoteka-entry-row')].map(row=>({row,name:row.querySelector('.kinoteka-entry-name')?.value.trim()||'',category:row.querySelector('.kinoteka-entry-category')?.value||'Фильмы',year:row.querySelector('.kinoteka-entry-year')?.value||'',rating:row.querySelector('.kinoteka-entry-rating')?.value||ADD_ROW_DEFAULT_RATING,error:row.querySelector('.kinoteka-entry-error')}));}
+function getAddRows(){return [...document.querySelectorAll('#entryEntries .kinoteka-entry-row')].map(row=>({row,score10:Number(row.querySelector(".score-field").value)||null,favorite:row.querySelector(".entry-star input").checked,name:row.querySelector('.kinoteka-entry-name')?.value.trim()||'',category:row.querySelector('.kinoteka-entry-category')?.value||'Фильмы',year:row.querySelector('.kinoteka-entry-year')?.value||'',rating:row.querySelector('.kinoteka-entry-rating')?.value||ADD_ROW_DEFAULT_RATING,error:row.querySelector('.kinoteka-entry-error')}));}
 
 function validateAddRows(showMessages=true){
   const rows=getAddRows();
@@ -113,7 +151,7 @@ function closeModal(){
   kinotekaAddEntryModal?.close();
 }
 
-async function addEntry(){const rows=getAddRows();if(!validateAddRows(true))return;const addedItems=rows.map((item,index)=>({id:nextProvisionalEntryId(index),game:item.name,category:item.category,year:item.year?Number(item.year):null,rating:item.rating,favorite:false,addedAt:new Date().toISOString()}));games.push(...addedItems);entriesDirty=true;if(!(await save())){games.splice(games.length-addedItems.length,addedItems.length);return;}refreshDuplicateSet();currentPage=1;closeModal();populateMediaYearFilter();render();toastMsg(addedItems.length===1?`«${addedItems[0].game}» добавлена.`:`Добавлено записей: ${addedItems.length}.`,"success");}
+async function addEntry(){const rows=getAddRows();if(!validateAddRows(true))return;const addedItems=rows.map((item,index)=>({id:nextProvisionalEntryId(index),game:item.name,category:item.category,year:item.year?Number(item.year):null,rating:item.favorite?"Избранное":item.rating,favorite:item.favorite,score10:item.score10,addedAt:new Date().toISOString()}));games.push(...addedItems);entriesDirty=true;if(!(await save())){games.splice(games.length-addedItems.length,addedItems.length);return;}refreshDuplicateSet();currentPage=1;closeModal();populateMediaYearFilter();render();toastMsg(addedItems.length===1?`«${addedItems[0].game}» добавлена.`:`Добавлено записей: ${addedItems.length}.`,"success");}
 
 
 // HF52: sorting never mutates games, SQLite IDs or card indices.
@@ -1451,9 +1489,8 @@ movieDialog.innerHTML=`<form>
   <label>Название<input name="titleText" required autofocus autocomplete="off"></label>
   <section><label>Категория<select name="category"><option>Фильмы</option><option>Сериалы</option><option>Анимация</option></select></label>
   <label>Год<input name="year" type="number" min="1000" max="9999" placeholder="Не указан"></label></section>
-  <section><label>Статус<select name="rating">${selectableRatings.map(x=>'<option>'+x+'</option>').join('')}</select></label>
-  <label>Оценка<select name="score"><option value="">Без оценки</option>${Array.from({length:10},(_,i)=>'<option>'+(i+1)+'</option>').join('')}</select></label></section>
-  <label class="movie-star"><input type="checkbox" name="star"> В избранном</label>
+  <section><label>Статус<select class="status-field" name="rating">${selectableRatings.map(x=>'<option>'+x+'</option>').join('')}</select></label>
+  <label>Оценка<select name="score"><option value="">Без оценки</option>${Array.from({length:10},(_,i)=>'<option>'+(i+1)+'</option>').join('')}</select></label><label class="movie-star entry-star"><input type="checkbox" name="star" aria-label="В избранном"><span></span></label></section>
   <div role="alert"></div>
   <footer><button type="button">Отмена</button><button type="submit">Сохранить</button></footer>
 </form>`;
