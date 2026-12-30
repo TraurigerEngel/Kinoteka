@@ -5,7 +5,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  page.setDefaultTimeout(5000);
  page.on('pageerror',e=>console.log('Page error',e.message));
  try{
- await page.addInitScript(()=>{window.__TAURI__={core:{invoke:async cmd=>cmd==='library_state'?{games:'[]',entries:'[]',trash:'[]',ui:null}:cmd==='prepare_viewport'?1920:{ok:true}}}});
+ await page.addInitScript(()=>{window.__TAURI__={core:{invoke:async cmd=>cmd==='library_state'?{state:JSON.stringify({items:[],favorites:[],trash:[]}),revision:0,ui:null}:cmd==='prepare_viewport'?1920:{ok:true}}}});
  await page.goto(require('node:url').pathToFileURL(require('node:path').resolve('app/index.html')).href);
  await page.waitForTimeout(650);
  const ig=await page.evaluate(()=>!!document.getElementById('gameEntries'));

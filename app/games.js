@@ -20,7 +20,7 @@ ${index>1?'<button type="button" class="kinoteka-entry-remove" aria-label="Уд�
   const cat=row.querySelector(".kinoteka-entry-category"),year=row.querySelector(".kinoteka-entry-year");
   cat.value=mediaCategory==="Все"?"Фильмы":mediaCategory;
   cat.onchange=()=>validateAddRows(false);
-  year.oninput=()=>{year.value=year.value.replace(/\D/g,"").slice(0,4);validateAddRows(false)};
+  year.oninput=()=>{year.value=year.value.replace(/\D+/g,'').slice(0,4);validateAddRows(false)};
   function focusRow(){
     row.parentElement?.querySelector(".accent-row")?.classList.remove("accent-row");
     row.classList.add("accent-row");
