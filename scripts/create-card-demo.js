@@ -53,9 +53,9 @@ function populateCardDemo(dbFile){
 }
 function createPortableCardDemo(){
   const template=path.join(root,'seed-data','kinoteka.sqlite3');
-  const source=path.join(root,'Portable','Kinoteka_Standalone_v1.2_Preview_1_CLEAN_DEV','Kinoteka.exe');
+  const source=path.join(root,'Portable','Kinoteka_Standalone_v1.3.2_Stable_CLEAN_DEV','Kinoteka.exe');
   const parent=path.join(root,'Portable');
-  const target=path.join(parent,'Kinoteka_Standalone_v1.2_Preview_1_CARD_DEMO');
+  const target=path.join(parent,'Kinoteka_Standalone_v1.3.2_Stable_CARD_DEMO');
   if(!fs.existsSync(source))throw new Error('First run BUILD-DEV.cmd to create CLEAN_DEV\\Kinoteka.exe');
   if(!fs.existsSync(template))throw new Error('Empty source SQLite is missing.');
   if(fs.existsSync(target))throw new Error('CARD_DEMO already exists. It will NOT be overwritten. Keep or rename it before creating a new demo.');

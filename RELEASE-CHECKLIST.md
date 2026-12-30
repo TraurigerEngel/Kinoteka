@@ -10,7 +10,7 @@
 
 ## Сборка без сети
 
-6. Запустить `MAKE-FINAL-RELEASE-v1.3.2.cmd`, использовав существующие `node_modules`, Cargo-кеш и `CARGO_NET_OFFLINE=true`.
+6. Запустить `MAKE-FINAL-RELEASE.cmd`, использовав существующие `node_modules`, Cargo-кеш и `CARGO_NET_OFFLINE=true`.
 7. Проверить появление `Artifacts/Kinoteka_v1.3.2_Stable` и `Release/Kinoteka_Standalone_v1.3.2_Stable`.
 8. Убедиться, что portable ZIP содержит ровно семь файлов: `Kinoteka.exe`, `data/kinoteka.sqlite3`, `seed-data/kinoteka.sqlite3`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `GITHUB_PRIVACY_RU.md`, `README-PORTABLE.txt`. Это новая упаковка revision 2; опубликованный Portable v1.2.1 сохраняет исходные три файла.
 9. Две распространяемые SQLite-базы должны быть пустыми (0 записей), идентичными, `PRAGMA integrity_check=ok`.
@@ -24,3 +24,8 @@
 14. На отдельной тестовой базе проверить добавление и редактирование фильма, статусы, избранное, сортировку и её сохранение, оба представления и импорт Letterboxd.
 15. Подтвердить, что в релизе отсутствует онлайн-поиск TMDB.
 16. Проверьте контрольные суммы и состав релиза v1.3.2. Сохраните прежний выпуск v1.2.1.
+
+
+## GitHub Actions
+
+В разделе Actions выберите Windows release и запустите проверку из main. Для публикации новой версии включите publish. Существующий тег повторно не используется. Локальная упаковка выполняется через MAKE-FINAL-RELEASE.cmd. Перед сборкой проверьте номер версии командой `node scripts/check-version.cjs`.

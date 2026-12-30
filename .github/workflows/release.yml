@@ -1,0 +1,71 @@
+name: Windows release
+on:
+  push:
+    branches: ['maintenance/repository-cleanup']
+  workflow_dispatch:
+    inputs:
+      publish:
+        type: boolean
+        default: false
+        description: Publish a new version from main
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+      - name: Validate clean source and versions
+        run: |
+          if (Test-Path data/kinoteka.sqlite3) {throw 'Working database in Git'}
+          New-Item -ItemType Directory -Force data | Out-Null
+          Copy-Item seed-data/kinoteka.sqlite3 data/
+          npm run verify
+      - run: npm ci --ignore-scripts --include=dev --include=optional --no-audit --no-fund
+      - run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
+      - run: cargo test --locked --offline --manifest-path src-tauri/Cargo.toml --lib
+      - name: Build and verify all archives
+        env:
+          CARGO_NET_OFFLINE: 'true'
+        run: ./MAKE-FINAL-RELEASE.ps1
+      - name: Verify published file set
+        shell: bash
+        run: |
+          cd Artifacts/Kinoteka_v1.3.2_Stable
+          test "$(ls *.zip | wc -l)" -eq 3
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+        with:
+          name: verified
+          path: Artifacts/Kinoteka_v1.3.2_Stable/*
+          if-no-files-found: error
+  publish:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified
+          path: verified
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v$(node -p "require('./package.json').version")"
+          (cd verified && sha256sum -c SHA256SUMS.txt)
+          gh release create "$tag" verified/* --target "$GITHUB_SHA" --latest --title "Кинотека $tag Stable" --notes-file "RELEASE_NOTES_${tag}_STABLE.md"
+          gh release download "$tag" -D downloaded
+          diff -qr verified downloaded

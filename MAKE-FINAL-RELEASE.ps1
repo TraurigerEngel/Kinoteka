@@ -48,21 +48,21 @@ function Expand-ZipToDirectory {
   [System.IO.Compression.ZipFile]::ExtractToDirectory($ZipPath, $DestinationDir)
 }
 
-$releaseName = 'Kinoteka_Standalone_v1.3.1_Stable'
+$releaseName = 'Kinoteka_Standalone_v1.3.2_Stable'
 $portable = Join-Path $PSScriptRoot ('Release\' + $releaseName)
-$artifacts = Join-Path $PSScriptRoot 'Artifacts\Kinoteka_v1.3.1_Stable'
+$artifacts = Join-Path $PSScriptRoot 'Artifacts\Kinoteka_v1.3.2_Stable'
 $portableZip = Join-Path $artifacts ($releaseName + '_Portable.zip')
 $sourceZip = Join-Path $artifacts ($releaseName + '_Source.zip')
-$sourceStage = Join-Path $PSScriptRoot '.stable-v121-release-source-stage'
-$verifyStage = Join-Path $PSScriptRoot '.stable-v121-release-verify-stage'
-$sourceVerifyStage = Join-Path $PSScriptRoot '.stable-v121-release-source-verify-stage'
+$sourceStage = Join-Path $PSScriptRoot ('.stable-release-source-stage-' + [guid]::NewGuid().ToString('N'))
+$verifyStage = Join-Path $PSScriptRoot ('.stable-release-verify-stage-' + [guid]::NewGuid().ToString('N'))
+$sourceVerifyStage = Join-Path $PSScriptRoot ('.stable-release-source-verify-stage-' + [guid]::NewGuid().ToString('N'))
 
 if (Test-Path -LiteralPath $artifacts) { throw 'Artifacts directory already exists. Refusing to overwrite archives. Use a fresh source folder.' }
 if (Test-Path -LiteralPath $portable) { throw 'Release directory already exists. Refusing to overwrite SQLite. Use a fresh source folder.' }
-Write-Host '=== KINOTEKA STANDALONE v1.3.1 STABLE / FINAL RELEASE ===' -ForegroundColor Magenta
+Write-Host '=== KINOTEKA STANDALONE v1.3.2 STABLE / FINAL RELEASE ===' -ForegroundColor Magenta
 
-& (Join-Path $PSScriptRoot 'BUILD-RELEASE-v1.3.1.ps1') -SkipNpmCi
-if ($LASTEXITCODE -ne 0) { throw "BUILD-RELEASE-v1.3.1 failed: $LASTEXITCODE" }
+& (Join-Path $PSScriptRoot 'BUILD-RELEASE.ps1') -SkipNpmCi
+if ($LASTEXITCODE -ne 0) { throw "BUILD-RELEASE failed: $LASTEXITCODE" }
 
 New-Item -ItemType Directory -Path $artifacts -Force | Out-Null
 foreach ($tmp in @($sourceStage,$verifyStage,$sourceVerifyStage)) {
@@ -87,7 +87,7 @@ New-Item -ItemType Directory -Force -Path $srcTauriStage | Out-Null
 foreach ($file in @('build.rs','Cargo.toml','Cargo.lock','tauri.conf.json','tauri.release.conf.json')) {
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot ('src-tauri\' + $file)) -Destination (Join-Path $srcTauriStage $file) -Force
 }
-foreach ($dir in @('src','icons','gen')) {
+foreach ($dir in @('src','icons')) {
   $src = Join-Path $PSScriptRoot ('src-tauri\' + $dir)
   if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $srcTauriStage $dir) -Recurse -Force }
 }
@@ -95,10 +95,10 @@ foreach ($dir in @('src','icons','gen')) {
 $rootFiles = @(
   '.gitignore','package.json','package-lock.json',
   'BUILD-DEV.cmd','BUILD-DEV.ps1',
-  'BUILD-RELEASE-v1.3.1.ps1','MAKE-FINAL-RELEASE-v1.3.1.ps1',
-  'BUILD-RELEASE-v1.3.1.cmd','MAKE-FINAL-RELEASE-v1.3.1.cmd',
+  'BUILD-RELEASE.ps1','MAKE-FINAL-RELEASE.ps1',
+  'BUILD-RELEASE.cmd','MAKE-FINAL-RELEASE.cmd',
   'START-HERE.txt','README.md','CHANGELOG.md',
-  'RELEASE_NOTES_v1.3.1_STABLE.md','RELEASE-CHECKLIST.md',
+  'RELEASE_NOTES_v1.3.2_STABLE.md','RELEASE-CHECKLIST.md',
   'LICENSE','THIRD_PARTY_NOTICES.md','GITHUB_PRIVACY_RU.md','README-PORTABLE.txt'
 )
 foreach ($file in $rootFiles) {
@@ -130,7 +130,7 @@ $portableHash = Get-Sha256Hex -Path $portableZip
 $sourceHash = Get-Sha256Hex -Path $sourceZip
 $exeHash = Get-Sha256Hex -Path (Join-Path $portable 'Kinoteka.exe')
 $reextractedExeHash = Get-Sha256Hex -Path (Join-Path $verifyStage 'Kinoteka.exe')
-$updateZip = Join-Path $artifacts 'Kinoteka_v1.3.1_Update.zip'
+$updateZip = Join-Path $artifacts 'Kinoteka_v1.3.2_Update.zip'
 Compress-Archive -LiteralPath (Join-Path $portable 'Kinoteka.exe') -DestinationPath $updateZip
 $updateHash = Get-Sha256Hex -Path $updateZip
 Expand-Archive -LiteralPath $updateZip -DestinationPath (Join-Path $verifyStage 'Update')
@@ -144,10 +144,10 @@ if ($exeHash -ne $reextractedExeHash) { throw 'EXE hash mismatch after ZIP re-ex
 
 $meta = [ordered]@{
   product = 'Kinoteka Standalone'
-  version = '1.3.1'
+  version = '1.3.2'
   channel = 'Stable'
   packaging_revision = 2
-  release = 'v1.3.1 Stable'
+  release = 'v1.3.2 Stable'
   generated_at = (Get-Date).ToString('o')
   portable_sha256 = $portableHash
   source_sha256 = $sourceHash

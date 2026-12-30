@@ -49,6 +49,7 @@ function assertUiSemantics(ui,label) {
 
 const root = path.resolve(__dirname, '..');
 const EXPECTED_VERSION = '1.3.2';
+// The following naming contract applies to tools/legacy only.
 const EXPECTED_RELEASE_NAME = 'Kinoteka_Standalone_v1.2_Stable';
 
 const mustExist = [
@@ -133,7 +134,7 @@ if (tauriRelease.version !== EXPECTED_VERSION || tauriRelease?.app?.windows?.[0]
 for (const [label, config] of [['DEV', tauri], ['Release', tauriRelease]]) {
   const win = config?.app?.windows?.[0];
   if (!win || win.visible !== false || win.maximized !== true || win.center !== true || win.resizable !== false || win.backgroundColor !== '#020203') {
-    throw new Error(`v1.2 Preview 1 ${label} window parity mismatch.`);
+    throw new Error(`Kinoteka ${label} window parity mismatch.`);
   }
 }
 if (tauriRelease.app.windows[0].devtools !== false) throw new Error('Release devtools must be disabled.');
@@ -1074,7 +1075,7 @@ const sha = crypto.createHash('sha256').update(liveDb).digest('hex');
 // Startup & Titlebar Preview 1: preserve the verified 1.0 Stable data/backend,
 // and additionally require both full-width vector controls and a guarded handoff.
 require('./verify-startup-titlebar-preview.js');
-console.log('Kinoteka Standalone v1.2 Preview 1 — Library Integration verification OK');
+console.log('Kinoteka Standalone v1.3.2 — Library Integration verification OK');
 console.log('- Dedicated Tauri identity and single-instance guard');
 console.log('- Kinoteka-only frontend/backend command surface');
 console.log(`- Empty canonical SQLite OK (${liveInfo.items} items, revision ${liveInfo.revision})`);
@@ -1109,7 +1110,7 @@ console.log('- Cleanup Pass 21 superseded-override CSS consolidation guards OK')
 console.log('- Cleanup Pass 22 retired Trash-animation CSS guards OK');
 console.log('- Cleanup Pass 23 runtime-performance/semantic-DB guards OK');
 console.log('- RC-prep canonical DEV-to-live/seed freeze tooling guards OK');
-console.log('- v1.2 Preview 1 promotion metadata/artifact naming guards OK');
+console.log('- promotion metadata/artifact naming guards OK');
 console.log('- RC1 canonical Kinoteka icon/favicons guard OK');
 console.log('- RC1 Theme Preview 1 Cinema Mono + Living Particles guards OK');
 console.log('- RC1 Theme Preview 2 True Mono Base + Active Filter Glow guards OK');
@@ -1131,6 +1132,6 @@ console.log('- RC1 Theme Preview 15 Hotfix 2 Wider Rating Menu guards OK');
 console.log('- RC1 Theme Preview 15 Hotfix 3 Restored Local Glints + More Transparency guards OK');
 console.log('- Latest Kinoteka PATCH 028 year/star polish present');
 console.log('- Windows migration points to Lost Heaven data\\movies\\kinoteka.sqlite3');
-console.log('- v1.2 Preview 1 version/release metadata consistency OK');
+console.log('- version/release metadata consistency OK');
 console.log('- Strict 3-file Portable allowlist + ZIP/SHA-256 re-extract pipeline');
 console.log(`- Canonical live/seed byte identity OK (${sha.slice(0,12)}...)`);

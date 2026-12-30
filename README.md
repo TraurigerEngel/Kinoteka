@@ -36,7 +36,7 @@ Windows 11 x64 · Portable · Tauri 2 / Rust / SQLite · автономная л
 npm run verify
 ```
 
-В тестах проверены HF51–HF70, включая отдельный тест выпуска v1.3.2. Для повторной сборки на Windows используйте `MAKE-FINAL-RELEASE-v1.3.2.cmd` в отдельной подготовленной копии исходников с пустыми базами и сохранёнными зависимостями/кешем Rust. Сборка из каталога с личной коллекцией намеренно отклоняется; очищать такую базу нельзя. Проверка Node не заменяет тест запуска EXE на Windows.
+В тестах проверены HF51–HF70, включая отдельный тест выпуска v1.3.2. Для повторной сборки на Windows используйте `MAKE-FINAL-RELEASE.cmd` в отдельной подготовленной копии исходников с пустыми базами и сохранёнными зависимостями/кешем Rust. Сборка из каталога с личной коллекцией намеренно отклоняется; очищать такую базу нельзя. Проверка Node не заменяет тест запуска EXE на Windows.
 
 Архивы Portable и Source содержат лицензию, сведения о приватности и инструкцию по переносу коллекции.
 
@@ -47,13 +47,13 @@ npm run verify
 - Авторский код — [MIT](LICENSE); лицензии сторонних иконок/шрифта Inter — [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Приложение не является официальным клиентом Letterboxd, TMDB, Wikimedia Commons или IMDb.
 
-[Предыдущий Stable v1.2.0 (HF49)](https://github.com/TraurigerEngel/Kinoteka/releases/tag/v1.2.0) · [Preview 1](https://github.com/TraurigerEngel/Kinoteka/releases/tag/v1.2.0-preview.1)
+[Архивный Stable v1.2.0 (HF49)](https://github.com/TraurigerEngel/Kinoteka/releases/tag/v1.2.0) · [Preview 1](https://github.com/TraurigerEngel/Kinoteka/releases/tag/v1.2.0-preview.1)
 
 ## Структура репозитория
 
 - `app/` и `src-tauri/` — интерфейс и Rust/Tauri, без изменений в уборке структуры.
 - `scripts/` — актуальные автоматические проверки (включая HF70).
 - `docs/hotfixes/` — заметки HF53–HF60; `docs/releases/` — история выпусков; `docs/archive/` — оригинальный журнал.
-- `tools/legacy/` — исторические инструменты сборки/миграции. Для текущей версии используйте **`MAKE-FINAL-RELEASE-v1.3.2.cmd` из корня**.
+- `tools/legacy/` — исторические инструменты сборки/миграции. Для текущей версии используйте **`MAKE-FINAL-RELEASE.cmd` из корня**.
 
 Стабильные опубликованные архивы v1.2.0 и v1.2.1 неизменны; полная история доступна в [GitHub Releases](https://github.com/TraurigerEngel/Kinoteka/releases).

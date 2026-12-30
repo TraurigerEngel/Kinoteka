@@ -18,3 +18,5 @@ posters/
 .env.*
 *.pem
 *.key
+/src-tauri/gen/schemas/
+/.stable-release-*/
