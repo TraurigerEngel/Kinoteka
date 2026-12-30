@@ -5628,7 +5628,7 @@ body.editing-movies #kinotekaCardGrid [data-poster-choose]{opacity:1!important;p
 
 #tbody .favorite-btn:disabled,#movieEdit .movie-star:has(:disabled){visibility:hidden}
 
-/* Keep the whole circle inside the cell and reserve its space for unscored rows. */
+/* Reserve equal space for the left dot and the right score or dot. */
 #tbody td.rating-cell .rating-center{
   --score-size:24px;
   display:grid!important;grid-template-columns:var(--score-size) minmax(0,152px) var(--score-size)!important;
@@ -5637,18 +5637,17 @@ body.editing-movies #kinotekaCardGrid [data-poster-choose]{opacity:1!important;p
 #tbody td.rating-cell .rating-center > :nth-child(2){
   grid-column:2;grid-row:1;width:100%;text-align:center;justify-self:center
 }
-#tbody .rating-center .rating-dot:not(:empty){
+#tbody .rating-center .rating-dot-right:not(:empty){
   display:inline-flex!important;align-items:center;justify-content:center;
   box-sizing:border-box;width:var(--score-size)!important;height:var(--score-size)!important;
-  background:color-mix(in srgb,currentColor 9%,transparent)!important;
-  border:1px solid color-mix(in srgb,currentColor 60%,transparent);border-radius:50%!important;
+  background:transparent!important;border:0!important;border-radius:0!important;
   box-shadow:none!important;opacity:1!important;
   font-size:13px;font-weight:650;line-height:1;font-variant-numeric:tabular-nums;
   white-space:nowrap;user-select:none
 }
 @media(max-width:1050px){
   #tbody td.rating-cell .rating-center{--score-size:22px}
-  #tbody .rating-center .rating-dot:not(:empty){font-size:12px}
+  #tbody .rating-center .rating-dot-right:not(:empty){font-size:12px}
   #tbody td.rating-cell .rating-center > :nth-child(2){font-size:14px}
 }
 @media(max-width:860px){

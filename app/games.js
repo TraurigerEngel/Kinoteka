@@ -1141,7 +1141,7 @@ function render(){
         const tr=previousRows[index];
         tr.dataset.entryId=String(g.id);
         tr.className=rowClassName(g);
-        for(const dot of tr.querySelectorAll(".rating-center .rating-dot"))dot.textContent=validScore10(g.score10)?g.score10:'';
+        tr.querySelector(".rating-center .rating-dot-right").textContent=validScore10(g.score10)?g.score10:'';
         const input=tr.querySelector(".entry-name");
         if(input){
           input.value=g.game;
@@ -1173,7 +1173,7 @@ function render(){
           const tr=document.createElement("tr");
           tr.dataset.entryId=String(g.id);
           tr.className=rowClassName(g);
-          tr.innerHTML=`<td class="title"><input class="entry-name" data-i="${i}" data-k="game" value="${esc(g.game)}" readonly></td><td class="media-type-cell"><span class="media-meta-inline ${clsForRating(g.rating)}">${esc(g.category||'Фильмы')}</span></td><td class="media-year-cell"><span class="media-meta-inline ${clsForRating(g.rating)}">${g.year??'—'}${moviePencil(i,g)}</span></td><td class="rating-cell"><div class="rating-center"><span class="rating-dot rating-dot-left">${validScore10(g.score10)?g.score10:''}</span><span class="media-meta-inline ${clsForRating(g.rating)}" data-movie-status>${esc(g.rating)}</span><span class="rating-dot rating-dot-right" aria-hidden="true">${validScore10(g.score10)?g.score10:''}</span></div></td><td><button type="button" class="favorite-btn ${g.favorite?"on":""}" data-fav="${i}" ${!showFavoriteButton(g)?"disabled":""} aria-label="${g.favorite?"Убрать из избранного":"Добавить в избранное"}">${g.favorite?"★":"☆"}</button></td>`;
+          tr.innerHTML=`<td class="title"><input class="entry-name" data-i="${i}" data-k="game" value="${esc(g.game)}" readonly></td><td class="media-type-cell"><span class="media-meta-inline ${clsForRating(g.rating)}">${esc(g.category||'Фильмы')}</span></td><td class="media-year-cell"><span class="media-meta-inline ${clsForRating(g.rating)}">${g.year??'—'}${moviePencil(i,g)}</span></td><td class="rating-cell"><div class="rating-center"><span class="rating-dot rating-dot-left" aria-hidden="true"></span><span class="media-meta-inline ${clsForRating(g.rating)}" data-movie-status>${esc(g.rating)}</span><span class="rating-dot rating-dot-right">${validScore10(g.score10)?g.score10:''}</span></div></td><td><button type="button" class="favorite-btn ${g.favorite?"on":""}" data-fav="${i}" ${!showFavoriteButton(g)?"disabled":""} aria-label="${g.favorite?"Убрать из избранного":"Добавить в избранное"}">${g.favorite?"★":"☆"}</button></td>`;
           fragment.appendChild(tr);
         }
         tbody.appendChild(fragment);
