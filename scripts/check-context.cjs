@@ -27,22 +27,23 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
    if(view===table){
      await item.locator(ig?'.game-name':'.entry-name').click();
      assert.deepEqual(await page.evaluate(()=>copied.splice(0)),['Контекст']);
-     assert.equal(await item.locator('.title-score').innerText(),'10');
+     assert.equal(await item.locator('.rating-dot-left').innerText(),'10');
      const checkScore=async value=>{
        await page.evaluate(value=>{
          games[0].score10=value;games[0].extra_json=JSON.stringify({igScore10:value});
          filteredCache=sortedRowsCache=null;render();
        },value);
        return item.evaluate(row=>{
-         const cell=row.querySelector('td.title'),score=cell.querySelector('.title-score');
-         return [score.textContent,getComputedStyle(cell,'::after').display==='none',
+         const cell=row.querySelector('td.title'),dots=row.querySelectorAll('.rating-center .rating-dot');
+         return [dots[0].textContent,dots[1].textContent,getComputedStyle(cell,'::after').display,
            row.querySelector('input').getBoundingClientRect().left,row.querySelector('.rating-dot-right').getBoundingClientRect().left];
        });
      };
      const ten=await checkScore(10);
-     assert.deepEqual(ten.slice(0,2),['10',true]);
-     assert.deepEqual(await checkScore(null),['',false,...ten.slice(2)]);
-     assert.deepEqual(await checkScore(4),['4',true,...ten.slice(2)]);
+     assert.deepEqual(ten.slice(0,2),['10','10']);
+     assert.notEqual(ten[2],'none');
+     assert.deepEqual(await checkScore(null),['','',...ten.slice(2)]);
+     assert.deepEqual(await checkScore(4),['4','4',...ten.slice(2)]);
      await checkScore(10);
      await page.screenshot({path:'forms/table-score.png'});
      await item.click({button:'right'});
