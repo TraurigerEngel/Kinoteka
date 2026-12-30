@@ -5468,6 +5468,16 @@ dialog:is(#modePicker.editing,#movieEdit) footer button[type=submit]{color:var(-
 .toolbar #searchClear:is(:hover,:focus-visible){color:var(--active-filter-color,var(--total))!important;background:#ffffff0d!important}
 .toolbar #searchClear:focus-visible{outline:1px solid currentColor!important}
 
+
+/* White outline indicates eligibility, gold remains exclusive to favorites. */
+#kinotekaCardGrid .kinoteka-card-favorite:not(.is-on):not(:disabled){
+  color:#fff;background:#101014ea;border:1px solid #ffffff35;box-shadow:none;
+  font-size:18px!important;line-height:1!important;opacity:1;
+}
+#kinotekaCardGrid .kinoteka-card-favorite:not(.is-on):not(:disabled):not([inert]):hover{
+  border-color:var(--card-accent);background:#17161c;
+}
+
 /* HF60 — center sorting label and highlight non-default sort, matching active filters.
    The neutral/default A→Я state is not an active filter; reset restores it.
    Keep all changes scoped to sort, not the adjacent Reset control or popup. */

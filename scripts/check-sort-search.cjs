@@ -15,7 +15,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  const count=()=>page.locator(ig?'#gameGrid article':'#kinotekaCardGrid article').count();
  const number=()=>page.locator('.pageCurrent').innerText();
  await page.evaluate(()=>{
-   games=Array.from({length:249},(_,i)=>({id:i+1,game:'Test '+String(i+1).padStart(3,'0'),rating:'Запланировано',category:'Фильмы',favorite:false,extra_json:'{}'}));
+   games=Array.from({length:249},(_,i)=>({id:i+1,game:'Test '+String(i+1).padStart(3,'0'),rating:i===1?'Избранное':'Понравилось',category:'Фильмы',favorite:i===1,extra_json:'{}'}));
    filteredCache=sortedRowsCache=null;refreshDuplicateSet();render();
  });
  const prefix=ig?'igroteka':'kinoteka';
@@ -59,6 +59,15 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  assert(await page.evaluate(()=>document.activeElement===search));
  assert(!await page.isVisible('#searchClear'));
  await page.click(cards);
+ await page.waitForTimeout(300);
+ const colors=await page.evaluate(ig=>{
+   const style=q=>{const el=document.querySelector(q);const c=getComputedStyle(el);return [c.color,c.backgroundColor,c.borderTopColor,c.fontSize,c.opacity]};
+   return [style(ig?'.ig-star[aria-pressed=false]':'.kinoteka-card-favorite:not(.is-on)'),style(ig?'#modeTabs button[aria-pressed=false]':'#mediaTabs button:not(.active)'),style('#modeEdit'),style(ig?'#viewTabs button[aria-pressed=false]':'.kinoteka-view-btn:not(.active)')];
+ },ig);
+ console.log('Appearance',JSON.stringify(colors));
+ await page.screenshot({path:'forms/appearance.png'});
+ assert.equal(colors[0][0],'rgb(255, 255, 255)');
+ for(const style of colors.slice(1))assert.equal(style[1],'rgba(10, 11, 13, 0.65)');
  await choose('score-desc');
  await page.click(trigger);
  await checkFont('.'+prefix+'-select-menu-sort .'+prefix+'-select-option');
