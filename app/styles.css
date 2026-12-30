@@ -5321,6 +5321,9 @@ button.movie-pencil{border-color:color-mix(in srgb,currentColor 60%,#22222b);tra
   color:rgba(255,255,255,.38)!important;box-shadow:none!important;opacity:.42!important;filter:none!important;
 }
 
+#movieEdit input[name=year]{text-align:center}
+#movieEdit input[name=year]::-webkit-inner-spin-button{appearance:none}
+#movieEdit form:has(.movie-star.entry-star input:checked),#modal #entryEntries .entry-panel:has(.entry-star input:checked){--form-tone:var(--favorite)!important}
 /* Add and edit forms */
 #modal .unified-add-modal .entry-panel label>:is(input:not([type=checkbox]),select){grid-area:auto!important;order:1!important;align-self:stretch!important;transform:none!important}
 #modal .unified-add-modal .entry-panel:focus-within{box-shadow:none!important;border-color:#ffffff21!important}

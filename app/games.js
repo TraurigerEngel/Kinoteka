@@ -26,7 +26,7 @@ ${index>1?'<button type="button" class="kinoteka-entry-remove" aria-label="Уд�
     row.classList.add("accent-row");
     syncAddModalActionAccent(row);
   }
-  row.addEventListener("focusin",focusRow);
+  row.addEventListener('focusin',()=>syncAddModalActionAccent(row));
   row.addEventListener("pointerdown",focusRow);
   function sync(){
     star.disabled=rating.value!=="Понравилось";
@@ -56,7 +56,7 @@ function syncAddModalActionAccent(row){
   const modal=document.querySelector('#modal .unified-add-modal');
   const rating=row?.querySelector('.kinoteka-entry-rating');
   if(!modal||!rating)return;
-  const cls=clsForRating(rating.value)||'rating-planned';
+  const cls=row.querySelector('.entry-star input:checked')?'rating-favorite':clsForRating(rating.value)||'rating-planned';
   modal.dataset.actionRating=cls.replace('rating-','');
 }
 
