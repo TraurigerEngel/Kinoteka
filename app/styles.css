@@ -3226,6 +3226,7 @@ html{background:#020203!important;background-color:#020203!important}
 
 /* Extra-row add control: graphite at rest, violet only while interacting. */
 #modal .unified-add-modal .add-entry-btn{
+ border-style:solid!important;
   background:#0c0d0f!important;
   border-color:#3a3c40!important;
   color:#a4a8ad!important;
@@ -3286,13 +3287,13 @@ html{background:#020203!important;background-color:#020203!important}
 }
 #modal #saveAdd{
   border-color:color-mix(in srgb,var(--add-modal-accent) 62%,#303236 38%)!important;
-  background:color-mix(in srgb,var(--add-modal-accent) 10%,#0b0c0e 90%)!important;
+  background:color-mix(in srgb,var(--add-modal-accent) 18%,#0b0c0e 82%)!important;
   color:color-mix(in srgb,var(--add-modal-accent) 48%,white 52%)!important;
   box-shadow:none!important;
 }
 #modal #saveAdd:hover:not(:disabled){
   border-color:var(--add-modal-accent)!important;
-  background:color-mix(in srgb,var(--add-modal-accent) 17%,#0b0c0e 83%)!important;
+  background:color-mix(in srgb,var(--add-modal-accent) 25%,#0b0c0e 75%)!important;
   color:color-mix(in srgb,var(--add-modal-accent) 34%,white 66%)!important;
   box-shadow:0 0 0 1px color-mix(in srgb,var(--add-modal-accent) 16%,transparent),0 0 18px color-mix(in srgb,var(--add-modal-accent) 24%,transparent)!important;
 }
@@ -5298,6 +5299,131 @@ button.movie-pencil{border-color:color-mix(in srgb,currentColor 60%,#22222b);tra
 #movieEdit footer button:hover{border-color:var(--editor-color);box-shadow:0 0 12px color-mix(in srgb,var(--editor-color) 20%,transparent)}
 #movieEdit .movie-star:has(:disabled){opacity:.6}
 
+/* Reset control: synchronized press, rotation, ripple and fade. */
+.toolbar #reset.resetFilters{
+  width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+  box-sizing:border-box!important;border-radius:10px!important;padding:0!important;
+  isolation:isolate;position:relative;
+}
+.toolbar #reset.resetFilters>span>svg{width:22px!important;height:22px!important;transform:scaleX(-1)!important}
+.toolbar #reset.resetFilters:focus-visible{outline:2px solid var(--active-filter-color)!important;outline-offset:2px}
+.toolbar #reset.resetFilters.reset-press:not(:disabled){
+  animation:resetFilterButtonV832 .82s cubic-bezier(.22,.61,.36,1) both!important;
+}
+.toolbar #reset.resetFilters.reset-press:not(:disabled)>span{
+  position:relative;z-index:1;transform-origin:center!important;
+  animation:resetFilterIconPauseFixV100 .82s linear both!important;
+}
+.toolbar #reset.resetFilters.reset-press:not(:disabled)::after{
+  z-index:0!important;animation:resetFilterRippleV832 .74s cubic-bezier(.22,.61,.36,1) .03s both!important;
+}
+.toolbar #reset.resetFilters:is(:disabled,.reset-fade-out){
+  border-color:rgba(255,255,255,.08)!important;background:rgba(255,255,255,.018)!important;
+  color:rgba(255,255,255,.48)!important;box-shadow:none!important;opacity:.65!important;filter:none!important;
+}
+
+#movieEdit input[name=year]{text-align:center}
+#movieEdit input[name=year]::-webkit-inner-spin-button{appearance:none}
+#movieEdit form:has(.movie-star.entry-star input:checked),#modal #entryEntries .entry-panel:has(.entry-star input:checked){--form-tone:var(--favorite)!important}
+/* Add and edit forms */
+#modal .unified-add-modal .entry-panel label>:is(input:not([type=checkbox]),select){grid-area:auto!important;order:1!important;align-self:stretch!important;transform:none!important}
+#modal .unified-add-modal .entry-panel:focus-within{box-shadow:none!important;border-color:#ffffff21!important}
+#modal .unified-add-modal .entry-panel .entry-star input{grid-area:auto!important}
+
+#modal .unified-add-modal,dialog:is(#modePicker.editing,#movieEdit){
+  box-sizing:border-box!important;width:min(584px,94vw)!important;max-width:94vw!important;
+  max-height:94vh!important;background:#101014!important;border:1px solid #ffffff24!important;border-radius:16px!important;
+  color:#eee!important;color-scheme:dark;box-shadow:0 20px 70px #000b!important;
+}
+#modal .unified-add-modal,dialog:is(#modePicker.editing,#movieEdit) form{padding:20px!important}
+#modal .unified-add-modal{display:flex!important;flex-direction:column;overflow:auto!important}
+#modal .unified-add-modal .modal-head{margin:0 0 14px!important;padding:0!important}
+#modal .unified-add-modal h2,dialog:is(#modePicker.editing,#movieEdit) :is(h2,strong){font-size:21px!important;line-height:28px!important;font-weight:650!important;margin:0!important}
+#modal #entryEntries{
+ display:flex!important;flex-direction:column;gap:12px!important;overflow-y:auto!important;min-height:0!important;
+ max-height:calc(94vh - 218px)!important;width:100%!important;padding:0!important;margin:0!important;
+}
+#modal #entryEntries .entry-panel:only-child{border:0!important;background:transparent!important;padding:0!important;border-radius:0!important}
+#modal .entry-panel:only-child :is(input,select):focus-visible{outline-offset:-1px!important}
+#modal #entryEntries .entry-panel{
+ position:relative!important;display:grid!important;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)!important;
+ grid-template-rows:none!important;grid-auto-rows:auto!important;gap:12px!important;flex:none!important;
+ border:1px solid #ffffff14!important;background:#0d0d11!important;border-radius:12px!important;
+ width:100%!important;min-width:0!important;height:auto!important;max-height:none!important;
+ padding:14px!important;box-sizing:border-box!important;
+}
+#modal #entryEntries .entry-panel.has-error{border-color:var(--dislike)!important}
+#modal .entry-panel .wide,#modal #entryEntries .entry-panel>[class$="-error"],#modal #entryEntries .entry-panel>.show{grid-column:1/-1!important;grid-row:auto!important}
+#modal .entry-panel>[aria-live]:empty{display:none!important}
+#modal #entryEntries .entry-panel>button{
+ position:absolute!important;right:10px!important;top:7px!important;grid-area:auto!important;z-index:4!important;display:grid!important;place-items:center!important;
+ width:28px!important;height:26px!important;min-height:0!important;line-height:1!important;
+ color:#aaa!important;font-size:20px!important;background:transparent!important;border:none!important;padding:0!important;cursor:pointer
+}
+#modal .entry-panel>button:hover{color:var(--dislike)!important}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing .game-fields) :is(label,.mode-line){
+ min-width:0!important;display:grid!important;gap:6px!important;background:none!important;
+ padding:0!important;margin:0!important;color:#c5c5ce!important;font-size:13px!important;font-weight:500!important;line-height:18px!important;text-align:left!important;
+}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing .game-fields) :is(input:not([type=checkbox]),select){
+ display:block!important;box-sizing:border-box!important;position:static!important;opacity:1!important;
+ width:100%!important;max-width:none!important;min-width:0!important;height:39px!important;
+ font:500 14px/normal Inter,"Segoe UI",sans-serif!important;padding:0 11px!important;
+ border:1px solid #393940!important;border-radius:8px!important;background:#19191f!important;color:#eee!important;
+}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing .game-fields) select{
+ cursor:pointer!important;text-align:center!important;text-align-last:center!important;appearance:none!important;
+}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing .game-fields) option{color:#eee;background:#19191f}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing .game-fields) :is(input,select):focus-visible{outline:1px solid var(--form-tone)!important;outline-offset:1px}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing .game-fields) select.status-field{color:var(--form-tone)!important;border-color:color-mix(in srgb,currentColor 48%,#393940)!important;background:color-mix(in srgb,currentColor 10%,#101014)!important}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing .game-fields) .entry-star{
+ position:relative!important;align-self:end;width:39px!important;height:39px!important;display:grid!important;place-items:center;cursor:pointer;
+}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing .game-fields) .entry-star:has(:disabled){display:none!important}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing .game-fields) .entry-star>span{
+ display:grid;place-items:center;box-sizing:border-box;width:39px;height:39px;border-radius:8px;background:#19191f;border:1px solid #393940;font-size:22px;color:#ccc
+}
+.entry-star>span::before{content:"☆"}
+.entry-star>input:checked+span::before{content:"★"}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing .game-fields) .entry-star>input:checked+span{color:var(--favorite);border-color:currentColor;background:#ffc94d12}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing .game-fields) :is(.entry-star,.mode-pills label)>input[type=checkbox]{
+ display:block!important;position:absolute!important;inset:0!important;opacity:0!important;width:100%!important;height:100%!important;
+ cursor:pointer!important;margin:0!important;z-index:2;pointer-events:auto!important;
+}
+:is(.entry-star,.mode-pills label)>input:focus-visible+span{outline:2px solid var(--form-tone)}
+#modal .entry-panel .status-row,dialog:is(#modePicker.editing,#movieEdit) section{
+ grid-column:1/-1!important;display:grid!important;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)!important;gap:12px!important;align-items:end
+}
+#modal .entry-panel .status-row:has(.entry-star input:enabled),dialog:is(#modePicker.editing,#movieEdit) section:has(.entry-star input:enabled){grid-template-columns:minmax(0,calc((100% - 12px)*.59184)) minmax(0,1fr) 39px!important}
+#modal .unified-add-modal .add-entry-btn{
+ width:auto!important;min-width:0!important;max-width:none!important;align-self:flex-start!important;
+ margin:12px 0 0!important;display:inline-flex!important;justify-content:center!important;align-items:center!important;
+ gap:6px!important;height:35px!important;padding:0 12px!important;font-size:14px!important;white-space:nowrap
+}
+#modal .unified-add-modal #addEntryRow.add-entry-btn{background:color-mix(in srgb,var(--add-modal-accent) 5%,#0b0c0e)!important;border-color:color-mix(in srgb,var(--add-modal-accent) 52%,#303236)!important;color:color-mix(in srgb,var(--add-modal-accent) 68%,white)!important;box-shadow:none!important}
+#modal .unified-add-modal #addEntryRow.add-entry-btn:hover{border-color:var(--add-modal-accent)!important;background:color-mix(in srgb,var(--add-modal-accent) 10%,#0c0d0f 90%)!important;color:color-mix(in srgb,var(--add-modal-accent) 46%,white 54%)!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--add-modal-accent) 12%,transparent),0 0 15px color-mix(in srgb,var(--add-modal-accent) 20%,transparent)!important}
+#modal .unified-add-modal .add-entry-btn::after,.mode-pills label::after{content:none!important}
+#modal .unified-add-modal .add-entry-btn svg{width:16px;height:16px}
+#modal .unified-add-modal .form-actions,dialog:is(#modePicker.editing,#movieEdit) footer{
+ display:flex!important;gap:9px!important;justify-content:flex-end!important;padding-top:14px!important;
+ border-top:1px solid #ffffff1c!important;margin:0!important
+}
+#modal .unified-add-modal .form-actions{margin-top:14px!important}
+#modal .unified-add-modal .form-actions button,dialog:is(#modePicker.editing,#movieEdit) footer button{
+ box-sizing:border-box!important;padding:0 15px!important;height:37px!important;min-height:37px!important;
+ font-size:14px!important;border-radius:8px!important;font-weight:500!important;cursor:pointer
+}
+dialog:is(#modePicker.editing,#movieEdit) form{display:grid!important;gap:14px!important}
+dialog:is(#modePicker.editing,#movieEdit) footer button[type=submit]{color:var(--form-tone)!important;border-color:currentColor!important;background:color-mix(in srgb,currentColor 18%,#101014)!important}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing form){--form-tone:var(--planned)}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing form):has(.status-field option:nth-child(1):checked){--form-tone:var(--like)}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing form):has(.status-field option:nth-child(2):checked){--form-tone:var(--normal)}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing form):has(.status-field option:nth-child(3):checked){--form-tone:var(--dislike)}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing form):has(.status-field option:nth-child(4):checked){--form-tone:var(--progress)}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing form):has(.status-field option:nth-child(5):checked){--form-tone:var(--planned)}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing form):has(.entry-star input:checked){--form-tone:var(--favorite)}
+
 /* HF60 — center sorting label and highlight non-default sort, matching active filters.
    The neutral/default A→Я state is not an active filter; reset restores it.
    Keep all changes scoped to sort, not the adjacent Reset control or popup. */
@@ -5394,7 +5520,7 @@ body:not(.editing-movies) .movie-pencil,body:not(.editing-movies) [data-poster-c
 #kinotekaCardGrid article:is(:hover,:focus-within) .kinoteka-card-poster{border-color:var(--tone)}
 #kinotekaCardGrid article:hover .kinoteka-card-title{color:#d9b8ff}
 #kinotekaCardGrid .kinoteka-card-meta{
-  display:flex;align-items:center;justify-content:center;height:38px;min-height:38px;padding:0;margin:5px 0 0;
+  display:flex;align-items:center;justify-content:center;height:38px;min-height:38px;padding:0;margin:0;
 }
 #kinotekaCardGrid .kinoteka-card-title{
   font-size:14px;font-weight:650;line-height:19px;height:auto;min-height:0;-webkit-line-clamp:2;
@@ -5430,3 +5556,5 @@ body.editing-movies #kinotekaCardGrid [data-poster-choose]{opacity:1!important;p
 #tbody .favorite-btn:disabled,#movieEdit .movie-star:has(:disabled){visibility:hidden}
 
 #tbody [data-movie-status]:not([data-points=""])::after{content:" · " attr(data-points);font-size:13px}
+
+

@@ -23,14 +23,12 @@ function finishResetButtonAnimation(){
   if(resetAnimationTimer){window.clearTimeout(resetAnimationTimer);resetAnimationTimer=null;}
   if(!resetButton){resetAnimationRunning=false;return;}
   resetButton.classList.remove("reset-press","reset-fade-out");
-  resetButton.disabled=true;
-  resetButton.setAttribute("aria-disabled","true");
   resetAnimationRunning=false;
   updateResetButtonState();
 }
 function startResetButtonFade(){
   const resetButton=$("reset");
-  if(!resetButton)return;
+  if(!resetButton || !resetAnimationRunning || !resetButton.classList.contains("reset-press"))return;
   if(resetAnimationTimer){window.clearTimeout(resetAnimationTimer);resetAnimationTimer=null;}
 
   // Mirror the proven Trash deactivation handoff: release the press state,
@@ -41,7 +39,7 @@ function startResetButtonFade(){
 
   const onEnd=(e)=>{
     if(e.target!==resetButton)return;
-    if(e.propertyName!=="opacity"&&e.propertyName!=="background-color"&&e.propertyName!=="border-color")return;
+    if(e.propertyName!=="opacity" || e.pseudoElement || e.elapsedTime<0.70)return;
     resetButton.removeEventListener("transitionend",onEnd);
     finishResetButtonAnimation();
   };
@@ -94,8 +92,6 @@ resetButton.onclick=()=>{
   filteredCache=null;sortedRowsCache=null;
   saveUI();
   render();
-  resetButton.disabled=false;
-  resetButton.setAttribute("aria-disabled","false");
 };
 
 document.addEventListener("keydown",e=>{
@@ -103,11 +99,12 @@ document.addEventListener("keydown",e=>{
   const editing=target&&(target.tagName==="INPUT"||target.tagName==="TEXTAREA"||target.tagName==="SELECT"||target.isContentEditable);
   if(e.ctrlKey&&!e.altKey&&!e.metaKey&&e.code==="KeyZ"){
     if(editing)return;
+    if(e.repeat||e.shiftKey||e.defaultPrevented)return;
     const resetButton=$("reset");
     if(resetButton&&!resetButton.disabled){e.preventDefault();e.stopPropagation();resetButton.click();}
     return;
   }
-  if(e.key==="Escape"){
+if(e.key==="Escape"){
     if(e.defaultPrevented)return;
     if(search.value){
       e.preventDefault();
