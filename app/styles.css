@@ -5319,7 +5319,7 @@ button.movie-pencil{border-color:color-mix(in srgb,currentColor 60%,#22222b);tra
 }
 .toolbar #reset.resetFilters:is(:disabled,.reset-fade-out){
   border-color:rgba(255,255,255,.08)!important;background:rgba(255,255,255,.018)!important;
-  color:rgba(255,255,255,.38)!important;box-shadow:none!important;opacity:.42!important;filter:none!important;
+  color:rgba(255,255,255,.48)!important;box-shadow:none!important;opacity:.65!important;filter:none!important;
 }
 
 #movieEdit input[name=year]{text-align:center}
@@ -5343,7 +5343,8 @@ button.movie-pencil{border-color:color-mix(in srgb,currentColor 60%,#22222b);tra
  display:flex!important;flex-direction:column;gap:12px!important;overflow-y:auto!important;min-height:0!important;
  max-height:calc(94vh - 218px)!important;width:100%!important;padding:0!important;margin:0!important;
 }
-#modal #entryEntries .entry-panel:only-child{border-color:transparent!important;background:transparent!important}
+#modal #entryEntries .entry-panel:only-child{border:0!important;background:transparent!important;padding:0!important;border-radius:0!important}
+#modal .entry-panel:only-child :is(input,select):focus-visible{outline-offset:-1px!important}
 #modal #entryEntries .entry-panel{
  position:relative!important;display:grid!important;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)!important;
  grid-template-rows:none!important;grid-auto-rows:auto!important;gap:12px!important;flex:none!important;
@@ -5517,7 +5518,7 @@ body:not(.editing-movies) .movie-pencil,body:not(.editing-movies) [data-poster-c
 #kinotekaCardGrid article:is(:hover,:focus-within) .kinoteka-card-poster{border-color:var(--tone)}
 #kinotekaCardGrid article:hover .kinoteka-card-title{color:#d9b8ff}
 #kinotekaCardGrid .kinoteka-card-meta{
-  display:flex;align-items:center;justify-content:center;height:38px;min-height:38px;padding:0;margin:5px 0 0;
+  display:flex;align-items:center;justify-content:center;height:38px;min-height:38px;padding:0;margin:0;
 }
 #kinotekaCardGrid .kinoteka-card-title{
   font-size:14px;font-weight:650;line-height:19px;height:auto;min-height:0;-webkit-line-clamp:2;
