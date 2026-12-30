@@ -37,10 +37,14 @@ for(const i of [1,2,3,4])assert.equal(hasStar(i),false,'star hidden when rating/
 assert.equal(hasStar(5),true,'existing favorite keeps its gold star');
 assert.match(grid.cards[5].innerHTML,/kinoteka-card-favorite is-on/);
 assert.equal(ctx.showFavoriteButton({favorite:true,rating:'Избранное',score10:null}),true);
-assert.equal(ctx.showFavoriteButton({favorite:false,rating:'Понравилось',score10:null}),false);
-assert.equal(hasStar(6),false,'no number, no star');
+assert.equal(ctx.showFavoriteButton({favorite:false,rating:'Понравилось',score10:null}),true);
+assert.equal(hasStar(6),true,'liked without a number can be favorited');
 assert.equal(entries[5].favorite,true);
-for(const n of [null,0,6,6.9,11])assert.equal(ctx.canAddFavorite('Понравилось',n),false);
+for(const n of [null,undefined]){
+  assert.equal(ctx.canAddFavorite('Понравилось',n),true);
+  for(const status of ['Нормально','Не понравилось','Смотрю','Запланировано'])assert.equal(ctx.canAddFavorite(status,n),false);
+}
+for(const n of [0,1,6,6.9,11])assert.equal(ctx.canAddFavorite('Понравилось',n),false);
 for(const n of [7,8,9,10]){
   assert.equal(ctx.canAddFavorite('Понравилось',n),true);
   assert.equal(ctx.canAddFavorite('Смотрю',n),false);

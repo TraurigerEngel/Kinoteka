@@ -26,7 +26,8 @@ jobs:
           Copy-Item seed-data/kinoteka.sqlite3 data/kinoteka.sqlite3
           node scripts/verify-empty-db.js
       - run: npm ci --ignore-scripts --include=dev --include=optional --no-audit --no-fund
-      - run: npm run verify
+      - name: Verify source and optional scores
+        run: npm run verify
       - run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
       - run: cargo test --locked --offline --manifest-path src-tauri/Cargo.toml --lib
       - name: Build and verify three ZIPs
