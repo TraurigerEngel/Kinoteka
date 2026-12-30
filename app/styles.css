@@ -5628,21 +5628,16 @@ body.editing-movies #kinotekaCardGrid [data-poster-choose]{opacity:1!important;p
 
 #tbody .favorite-btn:disabled,#movieEdit .movie-star:has(:disabled){visibility:hidden}
 
-/* The score occupies a dedicated track even when neighbouring rows have no score. */
-.table-wrap table col.rating-col,.table-wrap #tbody td.rating-cell{width:224px!important}
-.table-wrap #tbody td.rating-cell{padding-inline:6px!important}
-#tbody td.rating-cell .rating-center{
-  display:grid!important;grid-template-columns:8px 148px 8px 30px!important;
-  column-gap:6px!important;align-items:center!important;justify-content:center!important;
+/* A score replaces the title dot without moving the text or the status. */
+#tbody .title-score:empty,#tbody td.title:has(> .title-score:not(:empty))::after{display:none}
+#tbody .title-score{
+  position:absolute;left:5px;width:26px;top:50%;transform:translateY(-50%);
+  text-align:center;font-size:14px;font-weight:700;line-height:1;
+  font-variant-numeric:tabular-nums;pointer-events:none;user-select:none;
+  color:var(--normal);
 }
-#tbody td.rating-cell .rating-center > [data-points]{
-  grid-column:2;grid-row:1;width:100%;text-align:center;position:static;
-}
-#tbody td.rating-cell [data-points]:not([data-points=""])::after{
-  content:attr(data-points);position:absolute;grid-column:4;grid-row:1;
-  inset:0;margin:auto;display:grid;place-items:center;box-sizing:border-box;
-  width:26px;height:24px;border-radius:6px;
-  font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1;
-  border:1px solid color-mix(in srgb,currentColor 40%,transparent);
-  background:color-mix(in srgb,currentColor 8%,transparent);
-}
+#tbody .rating-liked .title-score{color:var(--like)}
+#tbody .rating-disliked .title-score{color:var(--dislike)}
+#tbody .rating-planned .title-score{color:var(--planned)}
+#tbody .rating-in-progress .title-score{color:var(--progress)}
+#tbody :is(.rating-favorite,.favorite-row) .title-score{color:var(--favorite)}
