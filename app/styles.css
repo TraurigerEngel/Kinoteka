@@ -3226,6 +3226,7 @@ html{background:#020203!important;background-color:#020203!important}
 
 /* Extra-row add control: graphite at rest, violet only while interacting. */
 #modal .unified-add-modal .add-entry-btn{
+ border-style:solid!important;
   background:#0c0d0f!important;
   border-color:#3a3c40!important;
   color:#a4a8ad!important;
@@ -3286,13 +3287,13 @@ html{background:#020203!important;background-color:#020203!important}
 }
 #modal #saveAdd{
   border-color:color-mix(in srgb,var(--add-modal-accent) 62%,#303236 38%)!important;
-  background:color-mix(in srgb,var(--add-modal-accent) 10%,#0b0c0e 90%)!important;
+  background:color-mix(in srgb,var(--add-modal-accent) 18%,#0b0c0e 82%)!important;
   color:color-mix(in srgb,var(--add-modal-accent) 48%,white 52%)!important;
   box-shadow:none!important;
 }
 #modal #saveAdd:hover:not(:disabled){
   border-color:var(--add-modal-accent)!important;
-  background:color-mix(in srgb,var(--add-modal-accent) 17%,#0b0c0e 83%)!important;
+  background:color-mix(in srgb,var(--add-modal-accent) 25%,#0b0c0e 75%)!important;
   color:color-mix(in srgb,var(--add-modal-accent) 34%,white 66%)!important;
   box-shadow:0 0 0 1px color-mix(in srgb,var(--add-modal-accent) 16%,transparent),0 0 18px color-mix(in srgb,var(--add-modal-accent) 24%,transparent)!important;
 }
@@ -5342,6 +5343,7 @@ button.movie-pencil{border-color:color-mix(in srgb,currentColor 60%,#22222b);tra
  display:flex!important;flex-direction:column;gap:12px!important;overflow-y:auto!important;min-height:0!important;
  max-height:calc(94vh - 218px)!important;width:100%!important;padding:0!important;margin:0!important;
 }
+#modal #entryEntries .entry-panel:only-child{border-color:transparent!important;background:transparent!important}
 #modal #entryEntries .entry-panel{
  position:relative!important;display:grid!important;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)!important;
  grid-template-rows:none!important;grid-auto-rows:auto!important;gap:12px!important;flex:none!important;
@@ -5373,7 +5375,7 @@ button.movie-pencil{border-color:color-mix(in srgb,currentColor 60%,#22222b);tra
 }
 :is(#modal .entry-panel,#movieEdit form,#modePicker.editing .game-fields) option{color:#eee;background:#19191f}
 :is(#modal .entry-panel,#movieEdit form,#modePicker.editing .game-fields) :is(input,select):focus-visible{outline:1px solid var(--form-tone)!important;outline-offset:1px}
-:is(#modal .entry-panel,#movieEdit form,#modePicker.editing .game-fields) select.status-field{color:var(--form-tone)!important}
+:is(#modal .entry-panel,#movieEdit form,#modePicker.editing .game-fields) select.status-field{color:var(--form-tone)!important;border-color:color-mix(in srgb,currentColor 48%,#393940)!important;background:color-mix(in srgb,currentColor 10%,#101014)!important}
 :is(#modal .entry-panel,#movieEdit form,#modePicker.editing .game-fields) .entry-star{
  position:relative!important;align-self:end;width:39px!important;height:39px!important;display:grid!important;place-items:center;cursor:pointer;
 }
@@ -5410,7 +5412,7 @@ button.movie-pencil{border-color:color-mix(in srgb,currentColor 60%,#22222b);tra
  font-size:14px!important;border-radius:8px!important;font-weight:500!important;cursor:pointer
 }
 dialog:is(#modePicker.editing,#movieEdit) form{display:grid!important;gap:14px!important}
-dialog:is(#modePicker.editing,#movieEdit) footer button[type=submit]{color:var(--form-tone)!important;border-color:currentColor!important;background:color-mix(in srgb,currentColor 9%,#101014)!important}
+dialog:is(#modePicker.editing,#movieEdit) footer button[type=submit]{color:var(--form-tone)!important;border-color:currentColor!important;background:color-mix(in srgb,currentColor 18%,#101014)!important}
 :is(#modal .entry-panel,#movieEdit form,#modePicker.editing form){--form-tone:var(--planned)}
 :is(#modal .entry-panel,#movieEdit form,#modePicker.editing form):has(.status-field option:nth-child(1):checked){--form-tone:var(--like)}
 :is(#modal .entry-panel,#movieEdit form,#modePicker.editing form):has(.status-field option:nth-child(2):checked){--form-tone:var(--normal)}
