@@ -35,14 +35,14 @@ try{
   assert.ok(fs.readFileSync(path.join(root,'data/kinoteka.sqlite3')).equals(before),'Canonical DB changed');
   // End-to-end on-demand generation with a fake test-only EXE in a temporary project.
   const mockRoot=path.join(temp,'mock-project');
-  for(const part of ['scripts','seed-data','Portable/Kinoteka_Standalone_v1.3.2_Stable_CLEAN_DEV'])fs.mkdirSync(path.join(mockRoot,part),{recursive:true});
+  for(const part of ['scripts','seed-data','Portable/Kinoteka_Standalone_v1.3.3_Stable_CLEAN_DEV'])fs.mkdirSync(path.join(mockRoot,part),{recursive:true});
   fs.copyFileSync(path.join(root,'scripts/create-card-demo.js'),path.join(mockRoot,'scripts/create-card-demo.js'));
   fs.copyFileSync(source,path.join(mockRoot,'seed-data/kinoteka.sqlite3'));
-  fs.writeFileSync(path.join(mockRoot,'Portable/Kinoteka_Standalone_v1.3.2_Stable_CLEAN_DEV/Kinoteka.exe'),'FAKE TEST ONLY EXECUTABLE');
+  fs.writeFileSync(path.join(mockRoot,'Portable/Kinoteka_Standalone_v1.3.3_Stable_CLEAN_DEV/Kinoteka.exe'),'FAKE TEST ONLY EXECUTABLE');
   const run=()=>spawnSync(process.execPath,['scripts/create-card-demo.js'],{cwd:mockRoot,encoding:'utf8'});
   const created=run();
   assert.equal(created.status,0,created.stderr);
-  const resultDir=path.join(mockRoot,'Portable/Kinoteka_Standalone_v1.3.2_Stable_CARD_DEMO');
+  const resultDir=path.join(mockRoot,'Portable/Kinoteka_Standalone_v1.3.3_Stable_CARD_DEMO');
   const mockDb=new DatabaseSync(path.join(resultDir,'data/kinoteka.sqlite3'),{readOnly:true});
   try{const generated=JSON.parse(mockDb.prepare('SELECT payload FROM state WHERE id=1').get().payload);assert.equal(generated.items.length,15);assert.equal(JSON.parse(mockDb.prepare('SELECT payload FROM ui_state WHERE id=1').get().payload).viewMode,'cards')}finally{mockDb.close();}
   const again=run();

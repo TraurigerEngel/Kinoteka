@@ -1,8 +1,8 @@
 {
   "name": "kinoteka-standalone",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "private": true,
-  "description": "Kinoteka Standalone v1.3.2 Stable",
+  "description": "Kinoteka Standalone v1.3.3 Stable",
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",
