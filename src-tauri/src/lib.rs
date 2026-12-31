@@ -211,6 +211,8 @@ mod taskbar_autohide {
         fn GetWindowRect(hwnd: *mut c_void, rect: *mut Rect) -> i32;
         fn SetWindowPos(hwnd: *mut c_void, after: *mut c_void, x: i32, y: i32,
                         cx: i32, cy: i32, flags: u32) -> i32;
+        fn IsIconic(hwnd: *mut c_void) -> i32;
+        fn IsWindowVisible(hwnd: *mut c_void) -> i32;
         fn IsZoomed(hwnd: *mut c_void) -> i32;
         fn GetWindowLongPtrW(hwnd: *mut c_void, index: i32) -> isize;
         fn SetWindowLongPtrW(hwnd: *mut c_void, index: i32, value: isize) -> isize;
@@ -358,6 +360,7 @@ mod taskbar_autohide {
         let Ok(native) = window.hwnd() else { return; };
         let hwnd = native.0 as *mut c_void;
         if unsafe { IsZoomed(hwnd) } == 0 { return; }
+        if unsafe { IsIconic(hwnd) != 0 } { return; }
         let monitor = unsafe { MonitorFromWindow(hwnd, 2) }; // MONITOR_DEFAULTTONEAREST
         if monitor.is_null() { return; }
         let mut info = MonitorInfo { cb_size: size_of::<MonitorInfo>() as u32,
@@ -418,6 +421,48 @@ mod taskbar_autohide {
             (&value as *const i32).cast(), size_of::<i32>() as u32) >= 0 }
     }
 
+    // Do not change styles or bounds from inside a native resize/focus callback.
+    // Several events can describe one restore. Only the live HWND state matters.
+    static RESTORE_PENDING: AtomicBool = AtomicBool::new(false);
+
+    pub fn schedule_restore(window: &WebviewWindow) {
+        if RESTORE_PENDING.swap(true, Ordering::AcqRel) { return; }
+        let window = window.clone();
+        let _ = tauri::async_runtime::spawn_blocking(move || {
+            std::thread::sleep(std::time::Duration::from_millis(80));
+            let current = window.clone();
+            if window.run_on_main_thread(move || {
+                RESTORE_PENDING.store(false, Ordering::Release);
+                if super::CLOAKED.load(Ordering::Acquire) { return; }
+                let Ok(native) = current.hwnd() else { return; };
+                let hwnd = native.0 as *mut c_void;
+                if unsafe { IsIconic(hwnd) != 0 || IsWindowVisible(hwnd) == 0 } { return; }
+                apply(&current);
+                if unsafe { IsIconic(hwnd) != 0 || IsWindowVisible(hwnd) == 0 } { return; }
+                let Ok(size) = current.inner_size() else { return; };
+                if size.width == 0 || size.height == 0 { return; }
+                // Restore a hidden or zero-sized WebView without reloading the library.
+                let _ = current.with_webview(move |webview| unsafe {
+                    let controller = webview.controller();
+                    let mut bounds = windows::Win32::Foundation::RECT::default();
+                    if controller.Bounds(&mut bounds).is_ok()
+                        && (bounds.right <= bounds.left || bounds.bottom <= bounds.top) {
+                        let _ = controller.SetBounds(windows::Win32::Foundation::RECT {
+                            left: 0, top: 0, right: size.width as i32, bottom: size.height as i32,
+                        });
+                    }
+                    let mut visible = windows::core::BOOL::default();
+                    if controller.IsVisible(&mut visible).is_ok() && !visible.as_bool() {
+                        let _ = controller.SetIsVisible(true);
+                    }
+                    let _ = controller.NotifyParentWindowPositionChanged();
+                });
+            }).is_err() {
+                RESTORE_PENDING.store(false, Ordering::Release);
+            }
+        });
+    }
+
     pub fn apply(window: &WebviewWindow) {
         // Temporary A/B fallback without reinstalling or changing files:
         // $env:KINOTEKA_TASKBAR_MODE='legacy'; & '...\Kinoteka.exe'
@@ -430,6 +475,7 @@ mod taskbar_autohide {
         let _guard = ApplyGuard;
         let Ok(native) = window.hwnd() else { return; };
         let hwnd = native.0 as *mut c_void;
+        if unsafe { IsIconic(hwnd) != 0 } { return; }
         let monitor = unsafe { MonitorFromWindow(hwnd, 2) };
         if monitor.is_null() { return; }
         let mut info = MonitorInfo { cb_size: size_of::<MonitorInfo>() as u32,
@@ -499,7 +545,7 @@ pub fn run() {
                     window.on_window_event(move |event| {
                         if STARTUP_SHOWN.load(std::sync::atomic::Ordering::Acquire) && matches!(event,
                             tauri::WindowEvent::Focused(true) | tauri::WindowEvent::Resized(_)) {
-                            taskbar_autohide::apply(&observed);
+                            taskbar_autohide::schedule_restore(&observed);
                         }
                     });
                 }
