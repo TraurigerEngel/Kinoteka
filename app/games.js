@@ -91,42 +91,105 @@ function renumberAddRows(){
     if(input){input.setAttribute('aria-label',`Название записи ${n}`);}
     if(rating){rating.setAttribute('aria-label','Статус '+n);}
     const remove=row.querySelector('.kinoteka-entry-remove');
+    if(remove&&i===0)remove.remove();
     if(remove)remove.setAttribute('aria-label',`Удалить строку ${n}`);
   });
 }
 
 function getAddRows(){return [...document.querySelectorAll('#entryEntries .kinoteka-entry-row')].map(row=>({row,score10:Number(row.querySelector(".score-field").value)||null,favorite:row.querySelector(".entry-star input").checked,name:row.querySelector('.kinoteka-entry-name')?.value.trim()||'',category:row.querySelector('.kinoteka-entry-category')?.value||'Фильмы',year:row.querySelector('.kinoteka-entry-year')?.value||'',rating:row.querySelector('.kinoteka-entry-rating')?.value||ADD_ROW_DEFAULT_RATING,error:row.querySelector('.kinoteka-entry-error')}));}
 
+function duplicateKey(item){
+  return entryIdentityKey(item);
+}
+
+function formConflict(key,existing,deleted,seen){
+  if(existing.has(key))return {message:"Эта запись уже есть в коллекции."};
+  if(seen?.has(key))return {message:"Эта запись уже указана в строке "+seen.get(key)+"."};
+  const item=deleted.get(key);
+  if(item)return {message:"Эта запись в корзине.",item};
+  return null;
+}
+
+function showConflict(field,error,conflict,row=null){
+  error.replaceChildren();
+  error.classList.toggle("show",!!conflict);
+  error.classList.toggle("duplicate-warning",!!conflict);
+  row?.classList.toggle("has-error",!!conflict);
+  if(!conflict){field.removeAttribute("aria-invalid");return;}
+  field.setAttribute("aria-invalid","true");
+  error.textContent=conflict.message;
+  const item=conflict.item;
+  if(!item)return;
+  const restore=document.createElement("button");
+  restore.type="button";
+  restore.className="restore-duplicate";
+  restore.textContent="Восстановить";
+  error.append(document.createTextNode(row?" Сохранятся прежние данные.":" Правки не сохранятся. Исходная запись останется без изменений."),restore);
+  restore.onclick=async()=>{
+    if(trashBusy||!restore.isConnected)return;
+    const container=row?$("modal"):field.closest("form");
+    const actual=findTrashItemById(item.id);
+    if(!actual||duplicateKey(actual)!==duplicateKey(item)){
+      error.textContent="Содержимое корзины изменилось. Повторите проверку.";
+      return;
+    }
+    container.inert=true;
+    if(!row)movieBusy=true;
+    let ok=false;
+    try{
+      ok=await restoreFromTrash(item.id,{inline:true});
+    }finally{
+      if(!row)movieBusy=false;
+      container.inert=false;
+    }
+    if(!ok){
+      restore.textContent="Повторить";
+      error.firstChild.textContent="Не удалось восстановить. ";
+      field.focus();
+      return;
+    }
+    if(!row){cancelMovie();return;}
+    if(!row.isConnected)return;
+    if(getAddRows().length===1){closeModal();return;}
+    const next=row.nextElementSibling||row.previousElementSibling;
+    row.remove();
+    renumberAddRows();
+    validateAddRows(false);
+    next?.querySelector(".kinoteka-entry-name")?.focus();
+  };
+}
+
+function checkEditedTitle(field,error,previous,next){
+  const key=duplicateKey(next);
+  let conflict=null;
+  if(!key)conflict={message:"Введите название."};
+  else if(key!==duplicateKey(previous)){
+    const existing=new Set(games.filter(g=>g!==previous).map(duplicateKey));
+    const deleted=new Map(readTrash().map(item=>[duplicateKey(item),item]));
+    conflict=formConflict(key,existing,deleted);
+  }
+  showConflict(field,error,conflict);
+  if(conflict)field.focus();
+  return !conflict;
+}
+
 function validateAddRows(showMessages=true){
   const rows=getAddRows();
   const existing=new Set(games.map(g=>entryIdentityKey(g)).filter(Boolean));
+  const deleted=new Map(readTrash().map(item=>[duplicateKey(item),item]));
   const seen=new Map();
-  let valid=true;
-  rows.forEach(item=>{
+  let first=null;
+  rows.forEach((item,index)=>{
+    const field=item.row.querySelector(".kinoteka-entry-name");
     const key=entryIdentityKey({category:item.category,name:item.name,year:item.year});
-    if(item.error){item.error.textContent="";item.error.className="kinoteka-entry-error";}
-    item.row.classList.remove('has-error');
-    if(!item.name)return;
-    let message="";
-    if(existing.has(key))message="Эта запись уже есть в списке.";
-    else if(seen.has(key))message="Эта запись уже указана выше.";
-    if(message){
-      valid=false;
-      if(showMessages&&item.error){item.error.textContent=message;item.error.classList.add('show');item.row.classList.add('has-error');}
-    }else{
-      seen.set(key,true);
-    }
+    const conflict=key?formConflict(key,existing,deleted,seen):
+      (showMessages?{message:"Введите название."}:null);
+    if(key&&!seen.has(key))seen.set(key,index+1);
+    showConflict(field,item.error,conflict,item.row);
+    if(conflict&&!first)first=field;
   });
-  const unnamed=rows.find(item=>!item.name);
-  if(showMessages&&unnamed){
-    valid=false;
-    unnamed.row.classList.add('has-error');
-    if(unnamed.error){unnamed.error.textContent="Введите название записи.";unnamed.error.classList.add('show');}
-    unnamed.row.querySelector('.kinoteka-entry-name')?.focus();
-  }
-  const global=$('dupBox');
-  if(global){global.textContent="";global.classList.remove('show');}
-  return valid && rows.length>0;
+  if(showMessages&&first)first.focus();
+  return !first&&rows.length>0;
 }
 
 function openModal(){
@@ -148,6 +211,7 @@ function addEntryRow(){
 }
 
 function closeModal(){
+  if($("modal").inert)return;
   kinotekaAddEntryModal?.close();
 }
 
@@ -1588,6 +1652,9 @@ function syncMovieStar(){
   fields.star.disabled=!keepLegacy&&!canAddFavorite(fields.rating.value,score);
   if(fields.star.disabled)fields.star.checked=false;
 }
+for(const field of [fields.titleText,fields.category,fields.year]){
+  field.addEventListener('input',()=>showConflict(fields.titleText,movieError,null));
+}
 fields.star.onchange=syncMovieStar;
 fields.score.onchange=()=>{
   if(fields.score.value)fields.rating.value=score10Status(Number(fields.score.value));
@@ -1612,7 +1679,7 @@ document.addEventListener('click',event=>{
   fields.rating.value=g.favorite?'Понравилось':g.rating;
   fields.star.checked=g.favorite;
   syncMovieStar();
-  movieError.textContent='';
+  showConflict(fields.titleText,movieError,null);
   closePosterMenu();
   movieDialog.showModal();
 },true);
@@ -1649,11 +1716,8 @@ movieForm.onsubmit=async event=>{
   const next={...old,game:fields.titleText.value.trim(),year:fields.year.valueAsNumber||null,
     category:fields.category.value,score10:Number(fields.score.value)||null,
     rating:favorite?'Избранное':fields.rating.value,favorite};
-  if(i<0||!next.game||!next.category||!next.rating){movieError.textContent='Проверь название, категорию и статус.';return;}
-  const identity=entryIdentityKey(next);
-  if(identity!==entryIdentityKey(old)&&[...games,...readTrash()].some(x=>entryIdentityKey(x)===identity)){
-    movieError.textContent='Такая запись уже есть в коллекции или корзине.';return;
-  }
+  if(i<0||!next.category||!next.rating){movieError.textContent='Проверь название, категорию и статус.';return;}
+  if(!checkEditedTitle(fields.titleText,movieError,old,next))return;
   movieBusy=movieForm.inert=true;
   const dirty=entriesDirty;
   let copied,committed=false;

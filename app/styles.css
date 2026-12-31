@@ -5641,3 +5641,18 @@ body.editing-movies #kinotekaCardGrid [data-poster-choose]{opacity:1!important;p
   transition:opacity .12s ease,transform .12s ease,visibility .12s ease;
 }
 #libraryTitleTip.visible{opacity:1;visibility:visible;transform:none}
+
+/* Fix18 — duplicate feedback for add and edit forms. */
+:is(#modal,#modePicker,#movieEdit) input[aria-invalid="true"]{
+  border-color:var(--dislike)!important;box-shadow:0 0 0 1px #ff5f6d33!important;
+}
+:is(#modal,#modePicker.editing,#movieEdit) .duplicate-warning.show{
+  display:block;grid-column:1/-1;color:#ff9ea8;font-size:13px!important;
+  padding:0;line-height:1.5;text-align:left;overflow-wrap:anywhere;
+}
+:is(#modal,#modePicker,#movieEdit) .restore-duplicate{
+  display:block;margin-top:7px;padding:6px 12px;border:1px solid #536e9f;
+  border-radius:8px;color:#b8d3ff;background:#152039;cursor:pointer;font:600 13px Inter,sans-serif;
+}
+:is(#modal,#modePicker,#movieEdit) .restore-duplicate:hover{background:#203150}
+:is(#modal,#modePicker,#movieEdit) .restore-duplicate:focus-visible{outline:2px solid #98bfff;outline-offset:2px}
