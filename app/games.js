@@ -1339,6 +1339,8 @@ tbody.addEventListener("click",async e=>{
   if(!e.target.closest("td.title") || e.target.closest("button,select,textarea,a"))return;
   e.preventDefault();
   e.stopPropagation();
+  // A read-only title prevents the usual mousedown focus transfer.
+  if(document.activeElement===search)search.blur();
   await copyEntryNameFromRow(row);
 });
 
