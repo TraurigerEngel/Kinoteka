@@ -5656,3 +5656,15 @@ body.editing-movies #kinotekaCardGrid [data-poster-choose]{opacity:1!important;p
 }
 :is(#modal,#modePicker,#movieEdit) .restore-duplicate:hover{background:#203150}
 :is(#modal,#modePicker,#movieEdit) .restore-duplicate:focus-visible{outline:2px solid #98bfff;outline-offset:2px}
+
+/* Fix19 — the same cyan accent as a selected card, without changing row dimensions. */
+#tbody tr[data-selected="1"]>td{
+  background:rgba(103,232,249,.055)!important;
+  box-shadow:inset 0 1px #67e8f970,inset 0 -1px #67e8f970;
+}
+#tbody tr[data-selected="1"]>td:first-child{
+  box-shadow:inset 1px 0 #67e8f9bd,inset 0 1px #67e8f970,inset 0 -1px #67e8f970;
+}
+#tbody tr[data-selected="1"]>td:last-child{
+  box-shadow:inset -1px 0 #67e8f9bd,inset 0 1px #67e8f970,inset 0 -1px #67e8f970;
+}
