@@ -198,7 +198,7 @@ function findTrashItemById(id){
   return readTrash().find(item=>Number(item.id)===numericId)||null;
 }
 
-async function restoreFromTrash(id){
+async function restoreFromTrash(id,{inline=false}={}){
   if(trashBusy)return false;
   trashBusy=true;
   try {
@@ -206,16 +206,21 @@ async function restoreFromTrash(id){
     const item=findTrashItemById(trashId);
     if(!item)return;
     try{
+      if(games.some(g=>duplicateKey(g)===duplicateKey(item)))throw new Error("Эта запись уже есть в коллекции.");
       const result=await db.restoreTrash(trashId);
       if(!result?.ok)throw new Error(result?.error||"Не удалось восстановить запись.");
       applyDatabaseState({games:result.games,trash:result.trash});
       refreshDuplicateSet();populateMediaYearFilter();currentPage=1;render();
-      if(readTrash().length===0)await closeTrashAfterDestructiveAction();
+      if(!inline){
+        if(readTrash().length===0)await closeTrashAfterDestructiveAction();
+      }
       renderTrash();
       toastMsg(`«${item.game}» восстановлена`,"success");
+      return true;
     }catch(e){
       console.error("Не удалось восстановить запись:",e);
-      toastMsg(String(e?.message||"Не удалось восстановить запись"),"error");
+      if(!inline)toastMsg(String(e?.message||"Не удалось восстановить запись"),"error");
+      return false;
     }
   }finally{trashBusy=false;}
 }
