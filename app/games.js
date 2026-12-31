@@ -1742,7 +1742,8 @@ function libraryTitleClipped(title){
     const width=document.documentElement.clientWidth;
     const height=document.documentElement.clientHeight;
     const pad=10,top=48;
-    tip.textContent=current.value??current.textContent;
+    if(box.bottom<=top||box.top>=height||box.right<=0||box.left>=width)return hide();
+    tip.textContent=current.tagName==='INPUT'?current.value:current.textContent;
     tip.style.width=Math.min(width-2*pad,Math.max(240,Math.min(box.width,420)))+'px';
     if(tip.scrollHeight>tip.clientHeight+1)tip.style.width=(width-2*pad)+'px';
     const h=tip.offsetHeight;
@@ -1772,7 +1773,7 @@ function libraryTitleClipped(title){
   document.addEventListener('focusout',hide);
   document.addEventListener('pointerdown',hide,true);
   document.addEventListener('keydown',hide,true);
-  window.addEventListener('scroll',hide,true);
+  window.addEventListener('scroll',schedule,true);
   window.addEventListener('blur',hide);
   window.addEventListener('resize',schedule);
   document.fonts?.ready.then(schedule);

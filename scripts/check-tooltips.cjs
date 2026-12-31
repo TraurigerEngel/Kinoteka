@@ -37,6 +37,8 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
      const el=titles.nth(i);
      assert.equal(await el.getAttribute('title'),null);
      await el.hover();
+     await page.waitForTimeout(170);
+     console.log(i,await el.evaluate(el=>[el.matches(":hover"),el.scrollHeight,el.clientHeight,el.getBoundingClientRect().y]));
      await tip.waitFor();
      await page.waitForTimeout(170);
      assert.equal(await tip.textContent(),labels[i]);
@@ -49,6 +51,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
    }
    await page.keyboard.press('Tab');
    const target=titles.nth(labels.indexOf(long));
+   await target.scrollIntoViewIfNeeded();
    await target.evaluate(el=>(el.closest('article')||el).focus({preventScroll:true}));
    await tip.waitFor();
    await page.keyboard.press('Escape');

@@ -5641,6 +5641,3 @@ body.editing-movies #kinotekaCardGrid [data-poster-choose]{opacity:1!important;p
   transition:opacity .12s ease,transform .12s ease,visibility .12s ease;
 }
 #libraryTitleTip.visible{opacity:1;visibility:visible;transform:none}
-@media(prefers-reduced-motion:reduce){
-  #libraryTitleTip{transition:none;transform:none}
-}
