@@ -1030,7 +1030,7 @@ document.querySelector('.kinoteka-view-toggle')?.addEventListener('click',event=
     const newPageSize=mode==='cards'?CARD_PAGE_SIZE:PAGE_SIZE;
     const firstVisible=firstVisibleIndex(oldPageSize);
     currentPage=Math.floor(firstVisible/newPageSize)+1;
-    kinotekaViewMode=mode;saveUI();render();
+    kinotekaViewMode=mode;saveUI();render();revealLibrarySelection();
   }
 });
 
@@ -1039,6 +1039,11 @@ let viewAnchor = null;
 function firstVisibleIndex(oldSize){
   const rows=filtered();
   const start=(currentPage-1)*oldSize;
+  const id=selectedLibraryId();
+  if(id!=null){
+    const index=rows.findIndex(({g})=>String(g.id)===id);
+    if(index>=0)viewAnchor={index,record:rows[index].g};
+  }
   if(!viewAnchor || viewAnchor.index<start || viewAnchor.index>=start+oldSize ||
      rows[viewAnchor.index]?.g!==viewAnchor.record){
     viewAnchor={index:start,record:rows[start]?.g};
@@ -1139,6 +1144,7 @@ function goToPage(page){
 }
 
 function render(){
+  const previousSelection=selectedLibraryId();
   closeCardContextMenu();
   if(sort.value==='poster-missing')void ensurePosterSortState();
   const allRows=filtered();
@@ -1282,6 +1288,7 @@ function render(){
     }
   }
 
+  syncLibrarySelection(previousSelection);
   renderPagination(totalPages);
   if(typeof updateResetButtonState==="function")updateResetButtonState();
   const activeStatKey=quickFilter;
@@ -1592,7 +1599,7 @@ window.addEventListener('keydown',event=>{
 document.addEventListener('pointerdown',event=>{
   if(cardContextMenu&&!event.target.closest('.kinoteka-card-context-menu'))closeCardContextMenu();
   if(posterOpenMenu&&!posterOpenMenu.contains(event.target)&&event.target.closest('[data-poster-choose]')!==posterOpenMenu.parentElement.querySelector('[data-poster-choose]'))closePosterMenu();
-  if(event.target.closest('#confirmModal,.kinoteka-paste-backdrop'))return;
+  if(event.target.closest('#confirmModal,.kinoteka-paste-backdrop,[data-kinoteka-view],#modeEdit,dialog,.modal-backdrop'))return;
   if(kinotekaCardGrid && !event.target.closest('.kinoteka-film-card')&&!event.target.closest('.kinoteka-card-context-menu')){
     kinotekaCardGrid.querySelector('.kinoteka-film-card.is-selected')?.classList.remove('is-selected');
   }
@@ -1671,6 +1678,7 @@ document.addEventListener('click',event=>{
   event.stopPropagation();
   const g=games[Number(btn.dataset.editMovie)];
   if(!g)return;
+  syncLibrarySelection(g.id);
   movieTarget=g;
   fields.titleText.value=g.game;
   fields.category.value=g.category;
@@ -1732,7 +1740,7 @@ movieForm.onsubmit=async event=>{
     tableRenderCacheKey=cardRenderCacheKey='';
     refreshDuplicateSet();
     fillFilters();
-    render();
+    renderAfterEdit(next);
     window.KinotekaModal.closeEditor(movieDialog);
     toastMsg('Запись сохранена');
   }catch(err){
@@ -1842,3 +1850,46 @@ function libraryTitleClipped(title){
   window.addEventListener('resize',schedule);
   document.fonts?.ready.then(schedule);
 })();
+
+// Fix19 — only the visible surface owns the selection.
+function selectedLibraryId(){
+  return document.querySelector('#tbody tr[data-selected="1"],#kinotekaCardGrid .kinoteka-film-card.is-selected')?.dataset.entryId;
+}
+function syncLibrarySelection(id){
+  const cards=kinotekaViewMode==="cards";
+  const selected=id==null?null:Array.from((cards?kinotekaCardGrid:tbody).children)
+    .find(el=>el.dataset.entryId===String(id));
+  selectEntryRow(cards?null:selected);
+  kinotekaCardGrid.querySelectorAll(".kinoteka-film-card.is-selected").forEach(card=>{
+    if(card!==selected)card.classList.remove("is-selected");
+  });
+  if(cards&&selected)selected.classList.add("is-selected");
+  return selected;
+}
+function revealLibrarySelection(){
+  const target=document.querySelector('#tbody tr[data-selected="1"],#kinotekaCardGrid .kinoteka-film-card.is-selected');
+  if(!target)return;
+  stopPageScroll();
+  const box=target.getBoundingClientRect();
+  const top=(parseFloat(getComputedStyle(document.body).paddingTop)||0)+10;
+  const bottom=document.documentElement.clientHeight-10;
+  const delta=box.top<top||box.height>bottom-top?box.top-top:Math.max(0,box.bottom-bottom);
+  if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:"instant"});
+}
+function renderAfterEdit(record){
+  const rows=filtered();
+  const index=rows.findIndex(({g})=>g===record);
+  viewAnchor=null;
+  if(index>=0){
+    const size=kinotekaViewMode==="cards"?CARD_PAGE_SIZE:PAGE_SIZE;
+    currentPage=Math.floor(index/size)+1;
+  }
+  render();
+  syncLibrarySelection(index<0?null:record.id);
+  if(index>=0)revealLibrarySelection();
+  saveUI();
+}
+document.addEventListener("pointerdown",event=>{
+  if(event.target.closest('tr[data-entry-id],.kinoteka-film-card,[data-kinoteka-view],#modeEdit,dialog,.modal-backdrop,[role="dialog"],[role="menu"],.library-context-menu'))return;
+  selectEntryRow(null);
+},true);

@@ -1,0 +1,68 @@
+const {chromium}=require('playwright-core'),assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({channel:'msedge'});
+ const page=await browser.newPage({viewport:{width:1920,height:1080}});
+ page.setDefaultTimeout(5000);
+ page.on('pageerror',e=>console.log('Page error',e.message));
+ try{
+ await page.addInitScript(()=>{window.__TAURI__={core:{invoke:async cmd=>cmd==='library_state'?{games:'[]',entries:'[]',trash:'[]',state:JSON.stringify({items:[],favorites:[],trash:[]}),revision:0,ui:JSON.stringify({sort:'score-asc',search:'',mediaCategory:'Все'})}:cmd==='prepare_viewport'?1920:{ok:true}}}});
+ await page.goto(require('node:url').pathToFileURL(require('node:path').resolve('app/index.html')).href);
+ await page.waitForTimeout(650);
+ await page.waitForFunction(()=>typeof refreshDuplicateSet==="function");
+ const ig=await page.evaluate(()=>!!document.getElementById('gameEntries'));
+ const cards=ig?'[data-view="cards"]':'[data-kinoteka-view="cards"]';
+ const table=cards.replace('cards','table');
+ await page.evaluate(()=>{
+   games=Array.from({length:53},(_,i)=>({id:i+1,game:'Item '+String(i+1).padStart(2,'0'),year:2024,category:'Фильмы',rating:'Нормально',favorite:false,extra_json:'{}'}));
+   sort.value='game-asc';filteredCache=sortedRowsCache=null;refreshDuplicateSet();render();
+   Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.lastCopy=t}});
+ });
+ const row='#tbody tr[data-selected="1"]',card=ig?'.ig-card.is-selected':'.kinoteka-film-card.is-selected';
+ const check=async(selector,id,num)=>{
+   await page.waitForTimeout(140);
+   console.log(selector,await page.evaluate(()=>[selectedLibraryId(),currentPage,scrollY]));
+   assert.equal(await page.locator(row+','+card).count(),1);
+   const item=page.locator(selector);
+   assert.equal(await item.getAttribute('data-entry-id'),String(id));
+   assert.equal(await page.evaluate(()=>currentPage),num);
+   const rect=await item.boundingBox();
+   assert(rect.y>=40 && rect.y+rect.height<=1081,JSON.stringify(rect));
+ };
+ await page.click(table);
+ await page.click('#tbody tr[data-entry-id="25"] td.title');
+ await check(row,25,1);
+ await page.click(cards);
+ await check(card,25,2);
+ await page.keyboard.press('Control+c');
+ assert.match(await page.evaluate(()=>lastCopy),/^Item 25/);
+ await page.click(table);
+ await check(row,25,1);
+ await page.keyboard.press('Escape');
+ assert.equal(await page.locator(row).count(),0);
+ await page.click('#tbody tr[data-entry-id="24"] td.title');
+ await page.click(cards);
+ await check(card,24,1);
+ await page.mouse.click(30,420);
+ assert.equal(await page.locator(card).count(),0);
+ await page.click('#modeEdit');
+ await page.locator((ig?'.ig-card':'.kinoteka-film-card')+'[data-entry-id="1"]'+' '+(ig?'.edit-game':'.movie-pencil')).first().click();
+ const edit=ig?'#editName':'#movieEdit [name=titleText]';
+ await page.fill(edit,'ZZ last');
+ await page.click('dialog[open] [type=submit]');
+ await page.waitForSelector('dialog[open]',{state:'hidden'});
+ await check(card,1,3);
+ await page.click(table);
+ await check(row,1,3);
+ await page.mouse.click(30,420);
+ assert.equal(await page.locator(row).count(),0);
+ await page.fill('#search','ZZ');
+ await page.waitForTimeout(420);
+ await page.click('#tbody tr[data-entry-id="1"] '+(ig?'.edit-game':'.movie-pencil'));
+ await page.fill(edit,'Outside filter');
+ await page.click('dialog[open] [type=submit]');
+ await page.waitForSelector('dialog[open]',{state:'hidden'});
+ assert.equal(await page.locator(row+','+card).count(),0);
+ assert.equal(await page.inputValue('#search'),'ZZ');
+ console.log('Selection OK');
+ }finally{await browser.close()}
+})();
