@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 verify('source', root);
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kinoteka-docs-'));
 try {
-  for (const name of [...portableDocs, 'README.md', '.gitignore', 'CHANGELOG.md', 'RELEASE_NOTES_v1.3.2_STABLE.md', 'RELEASE-CHECKLIST.md']) fs.copyFileSync(path.join(root, name), path.join(temp, name));
+  for (const name of [...portableDocs, 'README.md', '.gitignore', 'CHANGELOG.md', 'RELEASE_NOTES_v1.3.3_STABLE.md', 'RELEASE-CHECKLIST.md']) fs.copyFileSync(path.join(root, name), path.join(temp, name));
   verify('portable', temp);
   verify('source', temp);
   for (const name of portableDocs) {

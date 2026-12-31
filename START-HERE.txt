@@ -1,4 +1,4 @@
-КИНОТЕКА v1.3.2 STABLE RELEASE
+КИНОТЕКА v1.3.3 STABLE RELEASE
 =================================
 
 Защищённое редактирование и автоматическое создание пустой базы.
@@ -6,7 +6,7 @@
 Для создания выпуска: .\MAKE-FINAL-RELEASE.cmd
 Только из отдельной сборочной копии с пустыми базами. Личную SQLite не очищать.
 
-Архивы: Artifacts\Kinoteka_v1.3.2_Stable\
+Архивы: Artifacts\Kinoteka_v1.3.3_Stable\
 Portable содержит пустые SQLite, без личной коллекции.
 Сеть не нужна при сохранённых кешах npm и Rust.
-Подробности: RELEASE_NOTES_v1.3.2_STABLE.md
+Подробности: RELEASE_NOTES_v1.3.3_STABLE.md

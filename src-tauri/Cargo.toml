@@ -1,7 +1,7 @@
 [package]
 name = "kinoteka-standalone"
-version = "1.3.2"
-description = "Kinoteka Standalone v1.3.2 Stable"
+version = "1.3.3"
+description = "Kinoteka Standalone v1.3.3 Stable"
 authors = ["Trauriger Engel"]
 edition = "2024"
 rust-version = "1.90"

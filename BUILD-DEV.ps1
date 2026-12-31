@@ -2,7 +2,7 @@ param([switch]$SkipNpmCi)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-Write-Host '=== KINOTEKA STANDALONE v1.3.2 STABLE / DEV BUILD ===' -ForegroundColor Magenta
+Write-Host '=== KINOTEKA STANDALONE v1.3.3 STABLE / DEV BUILD ===' -ForegroundColor Magenta
 if (-not (Get-Command rustc -ErrorAction SilentlyContinue)) { throw 'Rust/rustc was not found.' }
 if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { throw 'Cargo was not found.' }
 if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { throw 'npm was not found.' }
@@ -23,7 +23,7 @@ if ($LASTEXITCODE -ne 0) { throw "build failed: $LASTEXITCODE" }
 
 Write-Host "`n[4/4] Refreshing portable DEV copy..." -ForegroundColor Cyan
 # Separate clean profile: do not overwrite the existing personal DEV collection.
-$portable = Join-Path $PSScriptRoot 'Portable\Kinoteka_Standalone_v1.3.2_Stable_CLEAN_DEV'
+$portable = Join-Path $PSScriptRoot 'Portable\Kinoteka_Standalone_v1.3.3_Stable_CLEAN_DEV'
 $previousClean = $null
 if (Test-Path -LiteralPath $portable) {
   $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
