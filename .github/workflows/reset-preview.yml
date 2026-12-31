@@ -1,114 +1,51 @@
-name: Stable release verification
+name: Publish verified v1.3.3 Stable
 on:
   push:
     branches: [preview/reset-button]
 permissions:
-  contents: read
+  contents: write
+  actions: read
 jobs:
-  interface:
-    runs-on: windows-2022
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TARGET: 8da49e93652281ec212cf35afca4e848ca96279f
+      BUILD: '52948675766'
+      TAG: v1.3.3
     steps:
       - uses: actions/checkout@v4
         with:
           ref: 8da49e93652281ec212cf35afca4e848ca96279f
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.x'
-      - run: npm install --ignore-scripts --no-save --no-audit --no-fund playwright-core@1.55.0
-      - run: node scripts/check-selection.cjs
-      - run: node scripts/check-duplicates.cjs
-      - run: node scripts/check-tooltips.cjs
-      - run: node scripts/check-copy.cjs
-      - run: node scripts/check-reset.cjs
-      - run: mkdir forms; node scripts/check-forms.cjs
-      - run: node scripts/check-trash.cjs
-      - run: node scripts/check-artwork.cjs
-      - run: node scripts/check-motion.cjs
-      - run: node scripts/check-pagination.cjs
-      - run: node scripts/check-sort-search.cjs
-      - run: node scripts/check-context.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: forms-check
-          path: forms/*
-          retention-days: 1
-  build:
-    runs-on: windows-2022
-    timeout-minutes: 50
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 8da49e93652281ec212cf35afca4e848ca96279f
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.x'
-      - name: Validate clean source and versions
-        run: |
-          if (Test-Path data/kinoteka.sqlite3) {throw 'Working database in Git'}
-          New-Item -ItemType Directory -Force data | Out-Null
-          Copy-Item seed-data/kinoteka.sqlite3 data/
-          npm run verify
-      - run: npm ci --ignore-scripts --include=dev --include=optional --no-audit --no-fund
-      - run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
-      - run: cargo test --locked --offline --manifest-path src-tauri/Cargo.toml --lib
-      - name: Build and verify all archives
+      - name: Check tested build and publish
         env:
-          CARGO_NET_OFFLINE: 'true'
-        run: ./MAKE-FINAL-RELEASE.ps1
-      - name: Exercise minimize and restore on Windows
-        shell: pwsh
+          GH_TOKEN: ${{ github.token }}
         run: |
-          Add-Type @'
-          using System;
-          using System.Runtime.InteropServices;
-          public static class RestoreTest {
-            [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int cmd);
-            [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
-            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
-            [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr h);
-          }
-          '@
-          New-Item -ItemType Directory -Force RestoreTest/data/backups | Out-Null
-          Copy-Item Release/*/Kinoteka.exe RestoreTest/
-          $p = Start-Process (Resolve-Path RestoreTest/Kinoteka.exe) -WorkingDirectory (Resolve-Path RestoreTest) -PassThru
-          try {
-            for ($n=0; $n -lt 100; $n++) {
-              $p.Refresh()
-              if ($p.HasExited) { throw 'Stopped before showing window' }
-              if ($p.MainWindowHandle -ne 0) { break }
-              Start-Sleep -Milliseconds 200
-            }
-            $h = $p.MainWindowHandle
-            if ($h -eq 0) { throw 'No visible main window' }
-            Start-Sleep -Seconds 2
-            foreach ($iteration in 1..12) {
-              foreach ($cmd in 6,9) {
-                [void][RestoreTest]::ShowWindowAsync($h,$cmd)
-                for ($n=0; $n -lt 80; $n++) {
-                  Start-Sleep -Milliseconds 30
-                  if ([RestoreTest]::IsIconic($h) -eq ($cmd -eq 6)) { break }
-                }
-                if ($n -eq 80) { throw "Window state timeout: $iteration / $cmd" }
-              }
-              Start-Sleep -Milliseconds 320
-              $p.Refresh()
-              if ($p.HasExited -or ![RestoreTest]::IsWindowVisible($h) -or [RestoreTest]::IsHungAppWindow($h) -or !$p.Responding) { throw "Unresponsive after restore $iteration" }
-              Write-Host "Restored $iteration"
-            }
-          } finally {
-            if (!$p.HasExited) { Stop-Process -Id $p.Id -Force }
-          }
-      - name: Verify published file set
-        shell: bash
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/branches/main --jq .commit.sha)" = "$TARGET"
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$BUILD --jq '.head_sha + ":" + .conclusion')" = "8a19648b58a18f2f55b661edb28678843e0bb479:success"
+          gh run download "$BUILD" -n verified -D verified
+          (cd verified && sha256sum -c SHA256SUMS.txt)
+          test "$(unzip -Z1 verified/*_Update.zip)" = "Kinoteka.exe"
+          cmp <(unzip -p verified/*_Update.zip '*.exe') <(unzip -p verified/*_Portable.zip '*.exe')
+          for file in app/games.js app/styles.css package.json; do
+            diff --strip-trailing-cr "$file" <(unzip -p verified/*_Source.zip "$file")
+          done
+          test -f verified/RELEASE-METADATA.json
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG --jq length)" = 0
+          gh release create "$TAG" verified/* --target "$TARGET" --latest --title "Кинотека $TAG Stable" --notes-file "RELEASE_NOTES_${TAG}_STABLE.md"
+      - name: Verify published release and downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          cd Artifacts/Kinoteka_v1.3.3_Stable
-          test "$(ls *.zip | wc -l)" -eq 3
-          sha256sum -c SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: verified
-          path: Artifacts/Kinoteka_v1.3.3_Stable/*
-          if-no-files-found: error
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG --jq .object.sha)" = "$TARGET"
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = "$TAG"
+          gh release download "$TAG" -D downloaded
+          diff -qr verified downloaded
+          (cd downloaded && sha256sum -c SHA256SUMS.txt)
+          gh api repos/$GITHUB_REPOSITORY/releases/tags/$TAG --jq '.assets[].browser_download_url' | while read -r url; do
+            echo "$url"
+            curl --retry 3 -fsSL "$url" -o check.bin
+            cmp check.bin "verified/$(basename "$url")"
+          done
