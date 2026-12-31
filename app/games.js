@@ -697,7 +697,7 @@ function renderCardView(pageRows,tableKey){
     const canFavorite=showFavoriteButton(g);
     card.innerHTML=`<div class="kinoteka-card-poster" role="group" aria-label="Постер: ${esc(label)}"><div class="kinoteka-card-topline">${yearBadge}${categoryBadge}</div>${moviePencil(i,g)}<span class="kinoteka-poster-caption" aria-hidden="true">${esc(initial)}</span><span class="kinoteka-card-score ${scoreClass}" data-card-score="${i}" ${score==null?'hidden':''} aria-label="Оценка ${scoreText} из 10">${scoreText}</span><button class="kinoteka-poster-choose" type="button" data-poster-choose aria-haspopup="true" aria-expanded="false" aria-label="Действия с постером для ${esc(label)}">Постер</button><div class="kinoteka-poster-menu" data-poster-menu hidden role="group" aria-label="Действия с постером"><button type="button" data-poster-action="file">Выбрать с ПК</button><button type="button" data-poster-action="paste">Вставить из буфера</button><button type="button" data-poster-action="remove" data-poster-remove hidden>Удалить постер</button></div></div>
       ${canFavorite?`<button type="button" class="kinoteka-card-favorite ${favorite?'is-on':''}" data-card-favorite="${i}" aria-label="${favorite?'Убрать из избранного':'Добавить в избранное'}">${favorite?'★':'☆'}</button>`:''}
-      <div class="kinoteka-card-meta"><div class="kinoteka-card-title" title="${esc(label)}">${esc(label)}</div><div class="kinoteka-card-title-full" role="tooltip" aria-hidden="true">${esc(label)}</div></div>
+      <div class="kinoteka-card-meta"><div class="kinoteka-card-title">${esc(label)}</div></div>
       <div class="movie-card-status">${esc(status)}</div>`;
     fragment.appendChild(card);
   }
@@ -705,7 +705,6 @@ function renderCardView(pageRows,tableKey){
   if(typeof closeCardContextMenu==='function')closeCardContextMenu();
   kinotekaCardGrid.replaceChildren(fragment);
   kinotekaCardGrid.querySelectorAll('.kinoteka-film-card').forEach(posterLoadFor);
-  if(typeof scheduleKinotekaCardTitleCheck==='function')scheduleKinotekaCardTitleCheck();
   cardRenderCacheKey=tableKey;
 }
 
@@ -957,29 +956,6 @@ if(kinotekaCardGrid){
     else if(entry.rating==='Избранное')update(index,'rating','Понравилось');
   });
 }
-// Hotfix 34 — measure clamped titles after layout, font loading and window resizing.
-// Full title stays out of the normal grid flow and appears only if the name is clipped.
-let kinotekaTitleOverflowFrame=0;
-function refreshKinotekaCardTitles(){
-  if(!kinotekaCardGrid || kinotekaViewMode!=='cards')return;
-  kinotekaCardGrid.querySelectorAll('.kinoteka-card-title').forEach(title=>{
-    const truncated=title.scrollHeight>title.clientHeight+1;
-    title.classList.toggle('is-truncated',truncated);
-    // Avoid two simultaneous tooltips (native title + the styled full-name popup).
-    if(truncated)title.removeAttribute('title');
-    else title.setAttribute('title',title.textContent||'');
-  });
-}
-function scheduleKinotekaCardTitleCheck(){
-  if(kinotekaTitleOverflowFrame)cancelAnimationFrame(kinotekaTitleOverflowFrame);
-  kinotekaTitleOverflowFrame=requestAnimationFrame(()=>{
-    kinotekaTitleOverflowFrame=0;
-    refreshKinotekaCardTitles();
-  });
-}
-window.addEventListener('resize',scheduleKinotekaCardTitleCheck,{passive:true});
-if(document.fonts?.ready)document.fonts.ready.then(scheduleKinotekaCardTitleCheck).catch(()=>{});
-
 document.querySelector('.kinoteka-view-toggle')?.addEventListener('click',event=>{
   const button=event.target.closest('[data-kinoteka-view]');
   if(!button)return;
@@ -1729,3 +1705,75 @@ function handleTableSelectionKey(event){
   }else void copyEntryNameFromRow(selected);
 }
 document.addEventListener("keydown",handleTableSelectionKey,true);
+
+// Fix17 — one floating title for the card grid and read-only table.
+function libraryTitleClipped(title){
+  return title.scrollWidth>title.clientWidth+1 || (title.tagName!=='INPUT' && title.scrollHeight>title.clientHeight+1);
+}
+(function bindLibraryTitles(){
+  const titles='.kinoteka-card-title,#tbody input.entry-name';
+  const tip=document.createElement('div');
+  tip.id='libraryTitleTip';
+  tip.setAttribute('role','tooltip');
+  tip.setAttribute('aria-hidden','true');
+  document.body.appendChild(tip);
+  let current=null,frame=0;
+  const observer=new ResizeObserver(schedule);
+  function hide(){
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+    current=null;
+    tip.classList.remove('visible');
+    tip.setAttribute('aria-hidden','true');
+  }
+  function schedule(){
+    if(!current)return;
+    cancelAnimationFrame(frame);
+    frame=requestAnimationFrame(position);
+  }
+  function position(){
+    if(!current?.isConnected||!current.getClientRects().length)return hide();
+    if(!libraryTitleClipped(current)){
+      tip.classList.remove('visible');
+      tip.setAttribute('aria-hidden','true');
+      return;
+    }
+    const box=current.getBoundingClientRect();
+    const width=document.documentElement.clientWidth;
+    const height=document.documentElement.clientHeight;
+    const pad=10,top=48;
+    tip.textContent=current.value??current.textContent;
+    tip.style.width=Math.min(width-2*pad,Math.max(240,Math.min(box.width,420)))+'px';
+    if(tip.scrollHeight>tip.clientHeight+1)tip.style.width=(width-2*pad)+'px';
+    const h=tip.offsetHeight;
+    const x=box.left+(box.width-tip.offsetWidth)/2;
+    const y=box.top-7-h>=top?box.top-7-h:box.bottom+7;
+    tip.style.left=Math.max(pad,Math.min(x,width-tip.offsetWidth-pad))+'px';
+    tip.style.top=Math.max(top,Math.min(y,height-h-pad))+'px';
+    tip.setAttribute('aria-hidden','false');
+    tip.classList.add('visible');
+  }
+  function show(title){
+    if(!title||title===current)return;
+    hide();
+    current=title;
+    observer.observe(title);
+    schedule();
+  }
+  document.addEventListener('pointerover',e=>{
+    if(e.pointerType!=='touch')show(e.target.closest?.(titles));
+  });
+  document.addEventListener('pointerout',e=>{
+    if(current===e.target)hide();
+  });
+  document.addEventListener('focusin',e=>{
+    if(e.target.matches(':focus-visible'))show(e.target.closest(titles)||e.target.matches('.kinoteka-film-card')&&e.target.querySelector('.kinoteka-card-title'));
+  });
+  document.addEventListener('focusout',hide);
+  document.addEventListener('pointerdown',hide,true);
+  document.addEventListener('keydown',hide,true);
+  window.addEventListener('scroll',hide,true);
+  window.addEventListener('blur',hide);
+  window.addEventListener('resize',schedule);
+  document.fonts?.ready.then(schedule);
+})();

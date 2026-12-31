@@ -1,4 +1,4 @@
-name: Clipboard preview
+name: Title tooltips preview
 on:
   push:
     branches: [preview/reset-button]
@@ -15,6 +15,7 @@ jobs:
         with:
           node-version: '22.x'
       - run: npm install --ignore-scripts --no-save --no-audit --no-fund playwright-core@1.55.0
+      - run: node scripts/check-tooltips.cjs
       - run: node scripts/check-copy.cjs
       - run: node scripts/check-reset.cjs
       - run: mkdir forms; node scripts/check-forms.cjs
@@ -104,7 +105,7 @@ jobs:
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Kinoteka_Copy_Fix16
+          name: Kinoteka_Tooltips_Fix17
           path: Release/*/Kinoteka.exe
           if-no-files-found: error
           retention-days: 14

@@ -4956,36 +4956,6 @@ html{background:#020203!important;background-color:#020203!important}
   overflow-wrap:anywhere;
   cursor:copy;
 }
-/* For exceptionally long titles, expose the complete text without making
-   other cards taller or moving them. Keyboard focus on a card works too. */
-.kinoteka-film-card .kinoteka-card-title-full{
-  position:absolute;
-  z-index:20;
-  bottom:calc(100% + 7px);
-  left:0;right:0;
-  box-sizing:border-box;
-  padding:9px 10px;
-  border:1px solid #65566f;
-  border-radius:8px;
-  background:rgba(22,18,29,.97);
-  box-shadow:0 8px 28px rgba(0,0,0,.52);
-  font:650 12px/1.48 Inter,system-ui,sans-serif;
-  letter-spacing:0;
-  color:#f5f1f8;
-  overflow-wrap:anywhere;
-  white-space:normal;
-  pointer-events:none;
-  opacity:0;
-  visibility:hidden;
-  transform:translateY(4px);
-  transition:opacity .12s ease,transform .12s ease,visibility .12s ease;
-}
-.kinoteka-film-card .kinoteka-card-title.is-truncated:hover + .kinoteka-card-title-full,
-.kinoteka-film-card:focus-visible .kinoteka-card-title.is-truncated + .kinoteka-card-title-full{
-  opacity:1;
-  visibility:visible;
-  transform:none;
-}
 @media(max-width:690px){
   .kinoteka-film-card .kinoteka-card-title{
     font-size:12.4px;
@@ -5657,4 +5627,20 @@ body.editing-movies #kinotekaCardGrid [data-poster-choose]{opacity:1!important;p
 }
 @media(max-width:860px){
   #tbody td.rating-cell .rating-center > :nth-child(2){font-size:13px}
+}
+
+/* Fix17 — title preview stays outside the grid and never receives clicks. */
+#libraryTitleTip{
+  position:fixed;z-index:9999;box-sizing:border-box;
+  max-height:calc(100vh - 60px);overflow:auto;
+  padding:9px 10px;border:1px solid #65566f;border-radius:8px;
+  background:rgba(22,18,29,.97);box-shadow:0 8px 28px rgba(0,0,0,.52);
+  color:#f5f1f8;font:650 12px/1.48 Inter,system-ui,sans-serif;
+  text-align:center;overflow-wrap:anywhere;white-space:normal;
+  pointer-events:none;opacity:0;visibility:hidden;transform:translateY(4px);
+  transition:opacity .12s ease,transform .12s ease,visibility .12s ease;
+}
+#libraryTitleTip.visible{opacity:1;visibility:visible;transform:none}
+@media(prefers-reduced-motion:reduce){
+  #libraryTitleTip{transition:none;transform:none}
 }

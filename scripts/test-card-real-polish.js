@@ -10,7 +10,7 @@ const cardMarkup=games.slice(games.indexOf('function renderCardView'),games.inde
 assert.ok(cardMarkup.length>1000);
 assert.match(cardMarkup,/esc\(initial\)/);
 assert.doesNotMatch(cardMarkup,/>KINOTEKA</);
-assert.match(cardMarkup,/class="kinoteka-card-title" title="\$\{esc\(label\)\}"/,'full tooltip title retained');
+assert.match(cardMarkup,/class="kinoteka-card-title">\$\{esc\(label\)\}/,'escaped full title retained without a native tooltip');
 assert.match(cardMarkup,/data-poster-choose/,'manual poster still available');
 assert.match(cardMarkup,/data-card-favorite/,'favorite still available');
 assert.match(cardMarkup,/data-card-score/,'unified score/status control available');
