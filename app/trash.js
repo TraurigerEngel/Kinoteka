@@ -138,7 +138,7 @@ function openTrash(){
 function closeTrash(){
   kinotekaTrashModal?.close();
 }
-async function confirmTrashDestructiveAction(options){
+async function confirmLibraryAction(options){
   const backdrop=$("confirmModal");
   backdrop?.classList.add("trash-action-smooth-close");
   // Escape cancels only the top dialog, including during its closing animation.
@@ -227,7 +227,7 @@ async function permanentlyDeleteFromTrash(id){
     const trashId=Number(id);
     const item=findTrashItemById(trashId);
     if(!item)return;
-    if(!await confirmTrashDestructiveAction({title:"Удалить запись навсегда?",subtitle:"Восстановление будет невозможно",message:`«${item.game}» будет окончательно удалена из корзины. Это действие нельзя отменить.`,confirmLabel:"Удалить навсегда",danger:true}))return;
+    if(!await confirmLibraryAction({title:"Удалить запись навсегда?",subtitle:"Восстановление будет невозможно",message:`«${item.game}» будет окончательно удалена из корзины. Это действие нельзя отменить.`,confirmLabel:"Удалить навсегда",danger:true}))return;
     try{
       const result=await db.permanentlyDeleteTrash(trashId);
       if(!result?.ok)throw new Error(result?.error||"Не удалось удалить запись из корзины.");
@@ -247,7 +247,7 @@ async function emptyTrash(){
   trashBusy=true;
   try {
     const arr=readTrash();if(!arr.length)return;
-    if(!await confirmTrashDestructiveAction({title:"Очистить корзину?",subtitle:"Все записи будут удалены навсегда",message:`Будет окончательно удалено записей: ${arr.length}. Это действие нельзя отменить.`,confirmLabel:"Очистить",danger:true}))return;
+    if(!await confirmLibraryAction({title:"Очистить корзину?",subtitle:"Все записи будут удалены навсегда",message:`Будет окончательно удалено записей: ${arr.length}. Это действие нельзя отменить.`,confirmLabel:"Очистить",danger:true}))return;
     try{
       const result=await db.emptyTrash();
       if(!result?.ok)throw new Error(result?.error||"Не удалось очистить корзину.");

@@ -5653,3 +5653,10 @@ body.editing-movies #kinotekaCardGrid [data-poster-choose]{opacity:1!important;p
 @media(max-width:860px){
   #tbody td.rating-cell .rating-center > :nth-child(2){font-size:13px}
 }
+
+
+/* Keep artwork actions readable inside narrow cards. */
+.kinoteka-film-card .kinoteka-poster-menu{animation:artworkMenuIn .14s ease-out both}
+.kinoteka-film-card .kinoteka-poster-menu button{font-size:13px!important;font-weight:600!important;line-height:1.3!important;white-space:normal!important}
+.kinoteka-film-card .kinoteka-poster-menu button[data-poster-action="remove"]{color:#f3aab5!important}
+@keyframes artworkMenuIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}

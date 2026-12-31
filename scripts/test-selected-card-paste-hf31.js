@@ -30,7 +30,7 @@ const ctx={editingMovies:true,movieDialog:{open:false},
  pasteUserPoster:async key=>{log.push(['paste',key]);},
  closePosterMenu:()=>log.push(['close-menu']),
  toastMsg:(msg,type)=>log.push(['toast',msg,type]),
- window:{KinotekaDialog:{confirm:async(...args)=>{log.push(['confirm',args[0]]);return confirm;}}},
+ confirmLibraryAction:async options=>{log.push(['confirm',options]);return confirm;},
  String,Error,Boolean
 };
 vm.runInNewContext(chunk+';this.pastePosterIntoSelectedCard=pastePosterIntoSelectedCard;this.handleSelectedCardPasteShortcut=handleSelectedCardPasteShortcut;',ctx);
