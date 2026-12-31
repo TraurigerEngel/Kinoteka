@@ -31,10 +31,10 @@ ctx.renderCardView(rows.map((g,i)=>({g,i})),'hf40');
 assert.equal(grid.cards.length,3);
 for(const card of grid.cards){
   const found=[...card.innerHTML.matchAll(/title="([^"]*)"/g)].map(m=>m[1]);
-  assert.deepEqual(found,[rows[grid.cards.indexOf(card)].game],'full card title is the only tooltip');
+  assert.deepEqual(found,[],'no duplicate native tooltip on cards');
   assert.match(card.innerHTML,/kinoteka-card-score[^>]*aria-label=/,'rating remains accessible');
   assert.match(card.innerHTML,/kinoteka-card-type[^>]*aria-label=/,'category remains accessible');
 }
 assert.doesNotMatch(games,/creditLink\.title\s*=/);
-assert.match(games,/title\.classList\.toggle\('is-truncated',truncated\)/,'existing custom tooltip for clipped names retained');
+assert.match(games,/if\(!libraryTitleClipped\(current\)\)/);
 console.log('PASS Hotfix 40: only 7 summary status hints and full card-name hints; controls retain aria labels');

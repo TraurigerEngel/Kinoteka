@@ -13,7 +13,7 @@ assert(block,"HF59 card title rule missing");
 assert.match(block[1],/text-align\s*:\s*center\s*;/);
 assert.doesNotMatch(block[1],/(width|height|margin|padding|display|position|font-size|line-height|transform|overflow|grid|pointer-events)\s*:/i,"Do not alter title geometry");
 assert.match(games,/class="kinoteka-card-meta"><div class="kinoteka-card-title"/);
-assert.match(games,/class="kinoteka-card-title-full" role="tooltip"/);
+assert.match(games,/tip\.setAttribute\('role','tooltip'\)/);
 assert.match(html,/id="kinotekaCardGrid"/);
 assert.match(packageJson.scripts.verify,/test-card-title-center-hf59\.js\s*&&\s*node scripts\/test-sort-field-highlight-hf60.js\s*&&\s*node scripts\/test-release-v132\.js$/);
 console.log("HF59 CARD TITLES: PASS (centered inside each card, 2-line clipping and table unchanged)");
