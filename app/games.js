@@ -272,7 +272,7 @@ function togglePosterMenu(card){
   menu.hidden=false;
   posterOpenMenu=menu;
   card.querySelector('[data-poster-choose]')?.setAttribute('aria-expanded','true');
-  menu.querySelector('[data-poster-action]')?.focus();
+  menu.querySelector('[data-poster-action]')?.focus({preventScroll:true});
 }
 const posterAllowedTypes=new Set(['image/png','image/jpeg','image/webp']);
 function checkPosterBlob(blob){
@@ -294,7 +294,7 @@ function closePosterPasteDialog(){
   if(!state)return;
   posterPasteDialog=null;
   document.removeEventListener('paste',state.onPaste,true);
-  document.removeEventListener('keydown',state.onKey,true);
+  window.removeEventListener('keydown',state.onKey,true);
   state.layer.remove();
 }
 function openPosterPasteDialog(key,reason=''){
@@ -311,17 +311,22 @@ function openPosterPasteDialog(key,reason=''){
   cancel.addEventListener('click',closePosterPasteDialog);
   dialog.append(heading,hint,status,cancel);layer.append(dialog);document.body.append(layer);
   async function onPaste(event){
+    if(cancel.disabled){event.preventDefault();return;}
     const item=[...(event.clipboardData?.items||[])].find(item=>item.kind==='file'&&posterAllowedTypes.has(item.type));
     if(!item){status.textContent='В буфере нет изображения JPG, PNG или WebP. Скопируй саму картинку, а не адрес ссылки.';return;}
     event.preventDefault();event.stopPropagation();
     const blob=item.getAsFile();
-    try{await saveUserPoster(key,blob);closePosterPasteDialog();}
-    catch(error){status.textContent=String(error?.message||error);}
+    cancel.disabled=true;
+    try{await saveUserPoster(key,blob);if(posterPasteDialog?.layer===layer)closePosterPasteDialog();}
+    catch(error){cancel.disabled=false;status.textContent=String(error?.message||error);}
   }
-  const onKey=event=>{if(event.key==='Escape'){event.preventDefault();closePosterPasteDialog();}};
-  layer.addEventListener('click',event=>{if(event.target===layer)closePosterPasteDialog();});
+  const onKey=event=>{
+    if(event.key==='Tab'){event.preventDefault();cancel.focus();return;}
+    if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();if(!cancel.disabled)closePosterPasteDialog();}
+  };
+  layer.addEventListener('click',event=>{if(!cancel.disabled&&event.target===layer)closePosterPasteDialog();});
   document.addEventListener('paste',onPaste,true);
-  document.addEventListener('keydown',onKey,true);
+  window.addEventListener('keydown',onKey,true);
   posterPasteDialog={layer,onPaste,onKey};
   cancel.focus();
 }
@@ -534,7 +539,7 @@ async function commonsFindFor(key,{force=false}={}){
     if(!choice)return;
     // The manual image may have changed while the network request was pending.
     const current=await posterInvoke('poster_get',{key});
-    if(current?.exists&&!window.confirm('Для этой записи уже есть постер. Заменить его изображением из Commons?'))return;
+    if(current?.exists&&!await confirmLibraryAction({title:'Заменить постер?',message:'Заменить текущий постер изображением из Commons?',confirmLabel:'Заменить'}))return;
     const dataUrl=await posterBlobToUrl(choice.blob);
     const saved=await posterInvoke('poster_set',{key,dataUrl,source:choice.source});
     if(!saved?.ok)throw new Error('Приложение не подтвердило сохранение.');
@@ -557,7 +562,7 @@ posterChooser.addEventListener('change',async()=>{
   const file=posterChooser.files?.[0];
   posterChooser.value='';posterSelection=null;
   if(!selected||!file)return;
-  try{await saveUserPoster(selected,file);}
+  try{checkPosterBlob(file);await pastePosterIntoSelectedCard(selected,file);}
   catch(error){console.error('[Kinoteka] Ошибка постера:',error);toastMsg('Не удалось сохранить постер: '+String(error?.message||error),'error');}
 });
 
@@ -717,8 +722,8 @@ function isEditablePosterShortcutTarget(target){
 function hasOpenPosterShortcutDialog(){
   return Boolean(document.querySelector('.kinoteka-score-modal-layer,.kinoteka-paste-backdrop,.kinoteka-native-dialog-layer,.modal-backdrop.show,.kinoteka-poster-menu:not([hidden])'));
 }
-async function pastePosterIntoSelectedCard(card){
-  if(posterShortcutBusy||!card?.isConnected)return;
+async function pastePosterIntoSelectedCard(card,file=null){
+  if(!editingMovies||posterShortcutBusy||!card?.isConnected)return;
   const key=card.dataset.posterKey;
   if(!key){toastMsg('Не удалось определить карточку для постера.','error');return;}
   posterShortcutBusy=true;
@@ -726,16 +731,17 @@ async function pastePosterIntoSelectedCard(card){
     if(!posterInvoke)throw new Error('Нативная вставка постера недоступна.');
     const existing=await posterInvoke('poster_get',{key});
     // The user might have changed selection/page while the read was pending.
-    if(!card.isConnected||!card.classList.contains('is-selected')||kinotekaViewMode!=='cards')return;
+    if(!editingMovies||!card.isConnected||card.dataset.posterKey!==key||!card.classList.contains('is-selected')||kinotekaViewMode!=='cards')return;
     if(existing?.exists){
-      const agreed=await window.KinotekaDialog?.confirm?.('У этой карточки уже есть постер. Заменить его изображением из буфера?',{title:'Заменить постер',okText:'Заменить'});
+      const agreed=await confirmLibraryAction({title:'Заменить постер?',message:'Текущий постер будет заменён. Это действие нельзя отменить.',confirmLabel:'Заменить'});
       if(agreed!==true)return;
-      if(!card.isConnected||!card.classList.contains('is-selected')||kinotekaViewMode!=='cards')return;
+      if(!editingMovies||!card.isConnected||card.dataset.posterKey!==key||!card.classList.contains('is-selected')||kinotekaViewMode!=='cards')return;
     }
     closePosterMenu();
-    await pasteUserPoster(key);
+    if(file)await saveUserPoster(key,file);
+    else await pasteUserPoster(key);
   }catch(error){
-    toastMsg('Не удалось вставить постер: '+String(error?.message||error),'error');
+    toastMsg('Не удалось сохранить постер: '+String(error?.message||error),'error');
   }finally{posterShortcutBusy=false;}
 }
 function handleSelectedCardPasteShortcut(event){
@@ -914,17 +920,20 @@ if(kinotekaCardGrid){
     if(!actionButton)return;
     const action=actionButton.dataset.posterAction;
     closePosterMenu();
-    if(action==='file'){posterSelection=key;posterChooser.click();return;}
-    if(action==='paste'){await pasteUserPoster(key);return;}
+    if(action==='file'){posterSelection=card;posterChooser.click();return;}
+    if(action==='paste'){await pastePosterIntoSelectedCard(card);return;}
     if(action==='remove'){
-      const confirmed=await window.KinotekaDialog?.confirm?.('Удалить этот локальный постер?',{title:'Удаление постера',type:'danger',okText:'Удалить'});
-      if(confirmed!==true)return;
+      if(posterShortcutBusy)return;
+      const confirmed=await confirmLibraryAction({title:'Удалить постер?',message:'Локальный постер будет удалён. Это действие нельзя отменить.',confirmLabel:'Удалить',danger:true});
+      if(!confirmed||!editingMovies||!card.isConnected||card.dataset.posterKey!==key)return;
+      posterShortcutBusy=true;
       try{
         if(!posterInvoke)throw new Error('Хранилище постеров недоступно.');
         await posterInvoke('poster_remove',{key});
         posterRefreshKey(key,null);
         toastMsg('Постер удалён.','success');
       }catch(error){toastMsg('Не удалось удалить постер: '+String(error?.message||error),'error');}
+      finally{posterShortcutBusy=false;}
     }
   });
   kinotekaCardGrid.addEventListener('click',event=>{
@@ -1541,10 +1550,17 @@ window.setTimeout(async()=>{
   }
 },350);
 
+for(const event of ['scroll','resize','blur'])window.addEventListener(event,()=>closePosterMenu());
+window.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&posterOpenMenu){
+    event.preventDefault();event.stopImmediatePropagation();closePosterMenu({focus:true});
+  }
+},true);
 // Hotfix 28: outside-click closes the poster menu; no changes to other controls.
 document.addEventListener('pointerdown',event=>{
   if(cardContextMenu&&!event.target.closest('.kinoteka-card-context-menu'))closeCardContextMenu();
-  if(posterOpenMenu && !event.target.closest('.kinoteka-card-poster'))closePosterMenu();
+  if(posterOpenMenu&&!posterOpenMenu.contains(event.target)&&event.target.closest('[data-poster-choose]')!==posterOpenMenu.parentElement.querySelector('[data-poster-choose]'))closePosterMenu();
+  if(event.target.closest('#confirmModal,.kinoteka-paste-backdrop'))return;
   if(kinotekaCardGrid && !event.target.closest('.kinoteka-film-card')&&!event.target.closest('.kinoteka-card-context-menu')){
     kinotekaCardGrid.querySelector('.kinoteka-film-card.is-selected')?.classList.remove('is-selected');
   }

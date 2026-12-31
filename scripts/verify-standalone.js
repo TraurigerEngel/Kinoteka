@@ -463,11 +463,11 @@ for (const token of ['const closeObserver=new MutationObserver(finishClose);','c
 }
 
 // Cleanup Pass 14 Hotfix 2: destructive Trash actions close confirm -> mutate -> smoothly close Trash, in sequence.
-for (const token of ['async function confirmTrashDestructiveAction(options)','function closeTrashAfterDestructiveAction()','backdrop?.classList.add("trash-action-smooth-close")','await closeTrashAfterDestructiveAction();']) {
+for (const token of ['async function confirmLibraryAction(options)','function closeTrashAfterDestructiveAction()','backdrop?.classList.add("trash-action-smooth-close")','await closeTrashAfterDestructiveAction();']) {
   if (!pass14HotfixTrash.includes(token)) throw new Error(`Cleanup Pass 14 Hotfix 2 smooth-close sequencing guard missing: ${token}`);
 }
 if ((pass14HotfixTrash.match(/await closeTrashAfterDestructiveAction\(\);/g)||[]).length !== 3) throw new Error('HF69: expected two destructive closes and one restore-last close.');
-if ((pass14HotfixTrash.match(/confirmTrashDestructiveAction\(\{/g)||[]).length !== 2) throw new Error('Cleanup Pass 14 Hotfix 2 both destructive confirmation paths must use the smooth confirm wrapper.');
+if ((pass14HotfixTrash.match(/confirmLibraryAction\(\{/g)||[]).length !== 2) throw new Error('Cleanup Pass 14 Hotfix 2 both destructive confirmation paths must use the smooth confirm wrapper.');
 if (!pass14HotfixTrash.includes('if(readTrash().length===0)await closeTrashAfterDestructiveAction();') ||
     pass14HotfixTrash.includes('closeTrashAnimated(') ||
     !pass14HotfixTrash.includes('trashTimer=setTimeout(fade,') ||
