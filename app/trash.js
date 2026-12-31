@@ -141,9 +141,22 @@ function closeTrash(){
 async function confirmTrashDestructiveAction(options){
   const backdrop=$("confirmModal");
   backdrop?.classList.add("trash-action-smooth-close");
+  // Escape cancels only the top dialog, including during its closing animation.
+  const cancelOnEscape=event=>{
+    if(event.key!=="Escape")return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    backdrop?._confirmFinish?.();
+  };
+  window.addEventListener("keydown",cancelOnEscape,true);
   try{
-    return await openConfirmDialog(options);
+    const decision=openConfirmDialog(options);
+    requestAnimationFrame(()=>{
+      if(backdrop?._confirmFinish)$("cancelConfirm")?.focus({preventScroll:true});
+    });
+    return await decision;
   }finally{
+    window.removeEventListener("keydown",cancelOnEscape,true);
     backdrop?.classList.remove("trash-action-smooth-close");
   }
 }

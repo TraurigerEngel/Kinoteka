@@ -1,4 +1,4 @@
-name: Pagination preview
+name: Trash preview
 on:
   push:
     branches: [preview/reset-button]
@@ -17,6 +17,7 @@ jobs:
       - run: npm install --ignore-scripts --no-save --no-audit --no-fund playwright-core@1.55.0
       - run: node scripts/check-reset.cjs
       - run: mkdir forms; node scripts/check-forms.cjs
+      - run: node scripts/check-trash.cjs
       - run: node scripts/check-pagination.cjs
       - run: node scripts/check-sort-search.cjs
       - run: node scripts/check-context.cjs
@@ -100,7 +101,7 @@ jobs:
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Kinoteka_Pagination_Fix11
+          name: Kinoteka_Trash_Fix13
           path: Release/*/Kinoteka.exe
           if-no-files-found: error
           retention-days: 14
