@@ -725,7 +725,7 @@ function isEditablePosterShortcutTarget(target){
   return Boolean(target?.isContentEditable||target?.closest?.('input,textarea,select,[contenteditable],[role="textbox"]'));
 }
 function hasOpenPosterShortcutDialog(){
-  return Boolean(document.querySelector('.kinoteka-score-modal-layer,.kinoteka-paste-backdrop,.kinoteka-native-dialog-layer,.modal-backdrop.show,.kinoteka-poster-menu:not([hidden])'));
+  return Boolean(document.querySelector('dialog[open],.kinoteka-score-modal-layer,.kinoteka-paste-backdrop,.kinoteka-native-dialog-layer,.modal-backdrop.show,.kinoteka-poster-menu:not([hidden])'));
 }
 async function pastePosterIntoSelectedCard(card,file=null){
   if(!editingMovies||posterShortcutBusy||!card?.isConnected)return;
@@ -768,6 +768,19 @@ function cardEntryById(id){
   if(!Number.isInteger(id)||id<=0)return null;
   return games.find(g=>Number(g.id)===id)||null;
 }
+async function copyLibraryTitle(text){
+  try{
+    if(!text)throw new Error("Missing title");
+    const copied=await window.kinotekaRuntime.copyText(text);
+    if(copied!==true)throw new Error("Clipboard unavailable");
+  }catch{
+    toastMsg("Не удалось скопировать в буфер обмена","error");
+    return false;
+  }
+  toastMsg(`«${text}» скопировано`,"success");
+  return true;
+}
+
 function cardCopyLabel(entry){
   const name=String(entry?.game||'').trim();
   const year=String(entry?.year??'').trim();
@@ -847,6 +860,30 @@ function openCardContextMenu(card,x,y){
   });
   menu.querySelector('button')?.focus({preventScroll:true});
 }
+function handleSelectedCardCopyShortcut(event){
+  if(event.defaultPrevented||event.repeat||!event.ctrlKey||event.metaKey||event.altKey||event.shiftKey||event.code!=='KeyC')return;
+  if(kinotekaViewMode!=='cards'||kinotekaCardGrid?.hidden||isEditablePosterShortcutTarget(event.target)||hasOpenPosterShortcutDialog()||cardContextMenu)return;
+  const selected=kinotekaCardGrid?.querySelector('.kinoteka-film-card.is-selected');
+  const entry=selected&&cardEntryById(Number(selected.dataset.entryId));
+  if(!entry)return;
+  event.preventDefault();event.stopPropagation();
+  void copyCardNameYear(entry);
+}
+// Hotfix 37 — Esc deselects the card, unless a dialog or a card menu
+// should consume Escape first. This never changes the underlying collection.
+function handleSelectedCardEscapeShortcut(event){
+  if(event.key!=='Escape'||event.repeat||event.shiftKey||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey)return;
+  if(kinotekaViewMode!=='cards'||!kinotekaCardGrid||kinotekaCardGrid.hidden)return;
+  // Preserve normal Escape behavior in search, text entry and open dialogs.
+  if(isEditablePosterShortcutTarget(event.target)||hasOpenPosterShortcutDialog()||cardContextMenu||posterOpenMenu)return;
+  const selected=kinotekaCardGrid.querySelector('.kinoteka-film-card.is-selected');
+  if(!selected)return;
+  selected.classList.remove('is-selected');
+  // A focus-within highlight should not remain after Esc deselects the card.
+  if(selected.contains(document.activeElement))document.activeElement?.blur?.();
+  event.preventDefault();
+  event.stopPropagation();
+}
 if(kinotekaCardGrid){
   // Select/highlight a card without modifying records or the current pagination.
   kinotekaCardGrid.addEventListener('click',event=>{
@@ -856,6 +893,8 @@ if(kinotekaCardGrid){
     card.classList.add('is-selected');
   });
   document.addEventListener('keydown',handleSelectedCardPasteShortcut,true);
+  document.addEventListener('keydown',handleSelectedCardCopyShortcut,true);
+  document.addEventListener('keydown',handleSelectedCardEscapeShortcut,true);
   kinotekaCardGrid.addEventListener('contextmenu',event=>{
     const card=event.target.closest('.kinoteka-film-card');
     if(!card)return;
@@ -1280,19 +1319,6 @@ function selectEntryRow(row){
   if(row)row.dataset.selected="1";
 }
 
-async function copyLibraryTitle(text){
-  try{
-    if(!text)throw new Error("Missing title");
-    const copied=await window.kinotekaRuntime.copyText(text);
-    if(copied!==true)throw new Error("Clipboard unavailable");
-  }catch{
-    toastMsg("Не удалось скопировать в буфер обмена","error");
-    return false;
-  }
-  toastMsg(`«${text}» скопировано`,"success");
-  return true;
-}
-
 async function copyEntryNameFromRow(row){
   if(!row || !tbody.contains(row))return false;
   const nameInput=row.querySelector(".entry-name");
@@ -1684,22 +1710,20 @@ $('searchClear').addEventListener('click',()=>{
 });
 
 
-function handleLibrarySelectionKey(event){
+function handleTableSelectionKey(event){
   const copy=event.ctrlKey&&event.code==="KeyC";
   const clear=!event.ctrlKey&&event.key==="Escape";
   if((!copy&&!clear)||event.defaultPrevented||event.repeat||event.shiftKey||event.metaKey||event.altKey)return;
   if(event.target.isContentEditable||event.target.closest?.('input,textarea,select,[contenteditable],[role="textbox"]'))return;
   if(cardContextMenu||posterOpenMenu||hasOpenPosterShortcutDialog()||document.querySelector('dialog[open],.modal-backdrop.show,.kinoteka-native-dialog-layer,[role="menu"]:not([hidden])'))return;
-  const cards=kinotekaViewMode==="cards";
-  const selected=cards?kinotekaCardGrid?.querySelector(".kinoteka-film-card.is-selected"):tbody.querySelector('tr[data-selected="1"]');
+  if(kinotekaViewMode==="cards")return;
+  const selected=tbody.querySelector('tr[data-selected="1"]');
   if(!selected||!selected.getClientRects().length)return;
   event.preventDefault();
   event.stopPropagation();
   if(clear){
-    if(cards)selected.classList.remove("is-selected");
-    else selectEntryRow(null);
+    selectEntryRow(null);
     if(selected.contains(document.activeElement))document.activeElement.blur();
-  }else if(cards)void copyCardNameYear(cardEntryById(Number(selected.dataset.entryId)));
-  else void copyEntryNameFromRow(selected);
+  }else void copyEntryNameFromRow(selected);
 }
-document.addEventListener("keydown",handleLibrarySelectionKey,true);
+document.addEventListener("keydown",handleTableSelectionKey,true);

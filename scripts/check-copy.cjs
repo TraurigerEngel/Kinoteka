@@ -23,6 +23,8 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  for(const view of [table,cards]){
    console.log(view);
    await page.click(view);
+   await page.fill('#search','Конт');
+   await page.waitForTimeout(420);
    const name=view===table?'#tbody td.title':ig?'.ig-card-name':'.kinoteka-card-title';
    const selected=view===table?'#tbody tr[data-selected="1"]':ig?'.ig-card.is-selected':'.kinoteka-film-card.is-selected';
    await page.evaluate(()=>{window.fail=window.fallback=false;writes.length=0});
@@ -33,6 +35,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
    await page.keyboard.press('Control+c');
    assert.deepEqual(await page.evaluate(()=>writes.slice()),[text,text]);
    await page.keyboard.press('Escape');
+   assert.equal(await page.inputValue('#search'),'Конт');
    assert.equal(await page.locator(selected).count(),0);
    await page.keyboard.press('Control+c');
    assert.equal(await page.evaluate(()=>writes.length),2);
