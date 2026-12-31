@@ -31,13 +31,14 @@
         updateLock();
         opening = true;
         requestAnimationFrame(() => {
+          if(!controller.isOpen() || overlay.classList.contains('closing')){opening=false;return;}
           const target = preferredFocus || dialog.querySelector(FOCUSABLE);
           target?.focus?.({ preventScroll: true });
           opening = false;
         });
       },
       close({ restoreFocus = true, immediate = false, blurRestoredFocus = false } = {}) {
-        if (!controller.isOpen() && !overlay.classList.contains('closing')) return;
+        if (!controller.isOpen() || (!immediate && overlay.classList.contains('closing'))) return;
         clearTimeout(closeTimer);
         overlay.classList.add('closing');
         const finish = () => {
@@ -153,7 +154,7 @@
     layer.addEventListener('keydown',onKey,true);
     ok.addEventListener('click',()=>finish(true));
     cancel?.addEventListener('click',()=>finish(false));
-    requestAnimationFrame(()=>{layer.classList.add('open');ok.focus({preventScroll:true});});
+    requestAnimationFrame(()=>{if(closed)return;layer.classList.add('open');ok.focus({preventScroll:true});});
     return promise;
   }
   // A modal must never create a second stack of prompts: rapid clicks can arrive
@@ -175,5 +176,23 @@
     confirm(message,options={}){ return showNativeDialog({...options,confirm:true,message}); }
   };
 
-  window.KinotekaModal = { bind, get: id => controllers.get(id) || null, updateLock, motion: MOTION };
+  // Keep the native top layer or temporary backdrop alive until the exit finishes.
+  function dismiss(layer, complete) {
+    if(layer.classList.contains('closing'))return;
+    layer.classList.add('closing');
+    layer.inert=true;
+    setTimeout(()=>{
+      complete();
+      layer.classList.remove('closing');
+      layer.inert=false;
+    },MOTION.closeMs);
+  }
+  function closeEditor(dialog, value) {
+    if(dialog.open)dismiss(dialog,()=>dialog.close(value));
+  }
+  function removeLayer(layer, after) {
+    dismiss(layer,()=>{layer.remove();after?.();});
+  }
+
+  window.KinotekaModal = { bind, closeEditor, removeLayer, get: id => controllers.get(id) || null, updateLock, motion: MOTION };
 })();

@@ -206,3 +206,19 @@ html.modal-open,body.modal-open{overflow:hidden!important;}
 .kinoteka-native-dialog-btn.danger:hover{border-color:#98576a!important;background:#311821!important;}
 .kinoteka-native-dialog-btn.copy{margin-right:auto!important;}
 html.kinoteka-dialog-open,body.kinoteka-dialog-open{overflow:hidden!important;}
+
+/* Dynamically created dialogs and top-layer editors use the same timeline. */
+:is(.kinoteka-paste-backdrop,.kinoteka-commons-backdrop,.kinoteka-score-modal-layer), dialog[open]::backdrop{
+  animation:kinotekaModalBackdropIn var(--kinoteka-modal-open-ms) var(--kinoteka-modal-ease) both!important;
+}
+:is(.kinoteka-paste-backdrop,.kinoteka-commons-backdrop,.kinoteka-score-modal-layer).closing, dialog[open].closing::backdrop{
+  animation:kinotekaModalBackdropOut var(--kinoteka-modal-close-ms) var(--kinoteka-modal-ease) both!important;
+}
+:is(.kinoteka-paste-backdrop,.kinoteka-commons-backdrop,.kinoteka-score-modal-layer)>[role="dialog"], dialog[open]{
+  transform-origin:50% 46%;
+  animation:kinotekaModalDialogIn var(--kinoteka-modal-open-ms) var(--kinoteka-modal-ease) both!important;
+}
+:is(.kinoteka-paste-backdrop,.kinoteka-commons-backdrop,.kinoteka-score-modal-layer).closing>[role="dialog"], dialog[open].closing{
+  animation:kinotekaModalDialogOut var(--kinoteka-modal-close-ms) var(--kinoteka-modal-ease) both!important;
+}
+.modal-backdrop.show.closing{pointer-events:none!important}

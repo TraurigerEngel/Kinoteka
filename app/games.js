@@ -295,7 +295,7 @@ function closePosterPasteDialog(){
   posterPasteDialog=null;
   document.removeEventListener('paste',state.onPaste,true);
   window.removeEventListener('keydown',state.onKey,true);
-  state.layer.remove();
+  window.KinotekaModal.removeLayer(state.layer);
 }
 function openPosterPasteDialog(key,reason=''){
   closePosterPasteDialog();
@@ -471,8 +471,10 @@ function commonsPreviewCandidates(candidates){
     const close=selection=>{
       if(closed)return;closed=true;sequence++;
       document.removeEventListener('keydown',onKey);
-      if(objectUrl)URL.revokeObjectURL(objectUrl);
-      overlay.remove();resolve(selection);
+      window.KinotekaModal.removeLayer(overlay,()=>{
+        if(objectUrl)URL.revokeObjectURL(objectUrl);
+        resolve(selection);
+      });
     };
     const onKey=e=>{if(e.key==='Escape'){e.preventDefault();close(null);}};
     document.addEventListener('keydown',onKey);
@@ -584,7 +586,10 @@ function askScore10(entry){
     const help=document.createElement('p');help.textContent='1–4 — Не понравилось · 5–6 — Нормально · 7–10 — Понравилось';
     const grid=document.createElement('div');grid.className='kinoteka-score-modal-grid';
     let finished=false;
-    const close=(value)=>{if(finished)return;finished=true;scoreDialogActive=false;document.removeEventListener('keydown',keyHandler,true);layer.remove();resolve(value);};
+    const close=(value)=>{if(finished)return;finished=true;window.KinotekaModal.removeLayer(layer,()=>{
+      scoreDialogActive=false;document.removeEventListener('keydown',keyHandler,true);
+      resolve(value);
+    });};
     const keyHandler=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close(undefined);}};
     for(let n=1;n<=10;n++){
       const b=document.createElement('button');b.type='button';b.textContent=String(n);
@@ -1648,10 +1653,10 @@ document.addEventListener('click',event=>{
   closePosterMenu();
   movieDialog.showModal();
 },true);
-function cancelMovie(){if(!movieBusy)movieDialog.close();}
+function cancelMovie(){if(!movieBusy)window.KinotekaModal.closeEditor(movieDialog);}
 movieForm.querySelector('button').onclick=cancelMovie;
 movieDialog.onclick=e=>{if(e.target===movieDialog)cancelMovie();};
-movieDialog.oncancel=e=>{if(movieBusy)e.preventDefault();};
+movieDialog.oncancel=e=>{e.preventDefault();cancelMovie();};
 window.addEventListener('keydown',e=>{
   if(!movieDialog.open)return;
   e.stopPropagation();
@@ -1674,7 +1679,7 @@ async function copyEditedPoster(old,next){
 }
 movieForm.onsubmit=async event=>{
   event.preventDefault();
-  if(movieBusy||!editingMovies)return;
+  if(movieDialog.inert||movieBusy||!editingMovies)return;
   const old=movieTarget,i=games.indexOf(old);
   syncMovieStar();
   const favorite=fields.star.checked;
@@ -1701,7 +1706,7 @@ movieForm.onsubmit=async event=>{
     refreshDuplicateSet();
     fillFilters();
     render();
-    movieDialog.close();
+    window.KinotekaModal.closeEditor(movieDialog);
     toastMsg('Запись сохранена');
   }catch(err){
     if(!committed){
