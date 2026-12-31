@@ -54,6 +54,51 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  assert.equal(await page.locator('.pageIndicator').count(),0);
  await page.fill('#search','');await page.waitForTimeout(500);
  assert.equal(await number(),'1');
+ const closed=async expected=>{
+   assert.equal(await page.locator('.pageJump').count(),0);
+   assert.equal(await number(),String(expected));
+   assert.equal(await page.evaluate(()=>document.activeElement.matches('.pageIndicator,.pageJump')),false);
+ };
+ for(const view of [table,cards]){
+   await page.click(view);
+   if(!await page.isDisabled('.pageFirst'))await page.click('.pageFirst');
+   await page.click('.pageIndicator');
+   await page.fill('.pageJump','3');
+   await page.keyboard.press('Escape');
+   await closed(1);
+   await page.click('.pageIndicator');
+   await page.fill('.pageJump','2');
+   await page.click('#search');
+   await closed(1);
+   assert(await page.evaluate(()=>document.activeElement.id==='search'));
+   await page.focus('.pageIndicator');
+   await page.keyboard.down('Enter');
+   await page.keyboard.down('Enter');
+   await page.keyboard.up('Enter');
+   assert.equal(await page.locator('.pageJump').count(),1);
+   await page.fill('.pageJump','0');
+   await page.keyboard.press('Enter');
+   assert.equal(await page.getAttribute('.pageJump','aria-invalid'),'true');
+   await page.fill('.pageJump','3');
+   await page.keyboard.down('Enter');
+   await page.keyboard.down('Enter');
+   await page.keyboard.up('Enter');
+   await closed(3);
+   await page.keyboard.press('Enter');
+   await closed(3);
+   await page.waitForTimeout(330);
+   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+   await page.click('.pageIndicator');
+   await page.fill('.pageJump','3');
+   const before=await page.evaluate(()=>window.scrollY);
+   await page.keyboard.press('Enter');
+   await closed(3);
+   assert(await page.evaluate(()=>pageScrollFrame===null));
+   assert.equal(await page.evaluate(()=>window.scrollY),before);
+   await page.click('.pageNext');
+   assert.equal(await number(),'4');
+ }
+ console.log('Fix11 focus, repeat, same page and cancellation passed in table and cards');
  console.log('Pagination passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

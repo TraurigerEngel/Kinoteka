@@ -995,11 +995,11 @@ function editPageNumber(button){
   input.autocomplete='off';
   input.value=String(currentPage);
   input.setAttribute('aria-label','Номер страницы от 1 до '+total);
-  const cancel=()=>{
-    input.removeEventListener('blur',cancel);
+  const closeEditor=()=>{
+    input.removeEventListener('blur',closeEditor);
     if(input.isConnected)input.replaceWith(button);
   };
-  input.addEventListener('blur',cancel);
+  input.addEventListener('blur',closeEditor);
   input.addEventListener('input',()=>{
     input.setCustomValidity('');
     input.removeAttribute('aria-invalid');
@@ -1008,11 +1008,8 @@ function editPageNumber(button){
     if(e.key!=='Enter' && e.key!=='Escape')return;
     e.stopPropagation();
     e.preventDefault();
-    if(e.key==='Escape'){
-      cancel();
-      button.focus({preventScroll:true});
-      return;
-    }
+    if(e.repeat)return;
+    if(e.key==='Escape')return closeEditor();
     const value=input.value.trim(), page=Number(value);
     if(!/^\d+$/.test(value)||page<1||page>total){
       input.setAttribute('aria-invalid','true');
@@ -1021,9 +1018,9 @@ function editPageNumber(button){
       input.select();
       return;
     }
-    input.removeEventListener('blur',cancel);
-    goToPage(page);
-    pagination.querySelector('.pageIndicator')?.focus({preventScroll:true});
+    // Restore the counter without focusing an Enter-activated button.
+    closeEditor();
+    if(page!==currentPage)goToPage(page);
   });
   button.replaceWith(input);
   input.focus({preventScroll:true});
@@ -1041,7 +1038,8 @@ function renderPagination(totalPages){
 
 // HF70: time-based pagination motion, interrupted by manual navigation.
 let pageScrollFrame=null;
-function stopPageScroll(){
+function stopPageScroll(event){
+  if(event?.key==='Enter' && event.repeat)return;
   if(pageScrollFrame!==null)cancelAnimationFrame(pageScrollFrame);
   pageScrollFrame=null;
 }

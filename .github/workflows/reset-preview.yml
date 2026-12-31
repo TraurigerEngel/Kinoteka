@@ -1,4 +1,4 @@
-name: Window restore preview
+name: Pagination preview
 on:
   push:
     branches: [preview/reset-button]
@@ -100,7 +100,7 @@ jobs:
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Kinoteka_Restore_Fix10
+          name: Kinoteka_Pagination_Fix11
           path: Release/*/Kinoteka.exe
           if-no-files-found: error
           retention-days: 14
