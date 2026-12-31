@@ -725,7 +725,7 @@ function isEditablePosterShortcutTarget(target){
   return Boolean(target?.isContentEditable||target?.closest?.('input,textarea,select,[contenteditable],[role="textbox"]'));
 }
 function hasOpenPosterShortcutDialog(){
-  return Boolean(document.querySelector('.kinoteka-score-modal-layer,.kinoteka-paste-backdrop,.kinoteka-native-dialog-layer,.modal-backdrop.show,.kinoteka-poster-menu:not([hidden])'));
+  return Boolean(document.querySelector('dialog[open],.kinoteka-score-modal-layer,.kinoteka-paste-backdrop,.kinoteka-native-dialog-layer,.modal-backdrop.show,.kinoteka-poster-menu:not([hidden])'));
 }
 async function pastePosterIntoSelectedCard(card,file=null){
   if(!editingMovies||posterShortcutBusy||!card?.isConnected)return;
@@ -768,21 +768,26 @@ function cardEntryById(id){
   if(!Number.isInteger(id)||id<=0)return null;
   return games.find(g=>Number(g.id)===id)||null;
 }
+async function copyLibraryTitle(text){
+  try{
+    if(!text)throw new Error("Missing title");
+    const copied=await window.kinotekaRuntime.copyText(text);
+    if(copied!==true)throw new Error("Clipboard unavailable");
+  }catch{
+    toastMsg("Не удалось скопировать в буфер обмена","error");
+    return false;
+  }
+  toastMsg(`«${text}» скопировано`,"success");
+  return true;
+}
+
 function cardCopyLabel(entry){
   const name=String(entry?.game||'').trim();
   const year=String(entry?.year??'').trim();
   return /^\d{4}$/.test(year)?`${name} (${year})`:name;
 }
 async function copyCardNameYear(entry){
-  const label=cardCopyLabel(entry);
-  if(!label)return false;
-  try{
-    if(typeof window.kinotekaRuntime?.copyText!=='function')throw new Error('Буфер обмена недоступен');
-    const copied=await window.kinotekaRuntime.copyText(label);
-    if(copied!==true)throw new Error('Не удалось скопировать');
-    toastMsg(`«${label}» скопировано.`, 'success');
-    return true;
-  }catch(error){toastMsg('Не удалось скопировать название и год.', 'error');return false;}
+  return copyLibraryTitle(cardCopyLabel(entry));
 }
 async function moveCardToTrash(entryId){
   if(cardContextBusy)return false;
@@ -867,7 +872,7 @@ function handleSelectedCardCopyShortcut(event){
 // Hotfix 37 — Esc deselects the card, unless a dialog or a card menu
 // should consume Escape first. This never changes the underlying collection.
 function handleSelectedCardEscapeShortcut(event){
-  if(event.key!=='Escape'||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey)return;
+  if(event.key!=='Escape'||event.repeat||event.shiftKey||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey)return;
   if(kinotekaViewMode!=='cards'||!kinotekaCardGrid||kinotekaCardGrid.hidden)return;
   // Preserve normal Escape behavior in search, text entry and open dialogs.
   if(isEditablePosterShortcutTarget(event.target)||hasOpenPosterShortcutDialog()||cardContextMenu||posterOpenMenu)return;
@@ -1318,34 +1323,14 @@ async function copyEntryNameFromRow(row){
   if(!row || !tbody.contains(row))return false;
   const nameInput=row.querySelector(".entry-name");
   if(!nameInput)return false;
-  const yearCell=row.querySelector(".media-year-cell"); const y=yearCell?.textContent?.trim(); const text=`${String(nameInput.value||"")}${y&&y!=="—"?` ${y}`:""}`;
-  try{
-    if(typeof window.kinotekaRuntime?.copyText === "function") {
-      const copied=await window.kinotekaRuntime.copyText(text);
-      if(copied!==true)throw new Error("clipboard write failed");
-    } else if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
-    else {
-      const helper=document.createElement("textarea");
-      helper.value=text;helper.setAttribute("readonly","");
-      helper.style.position="fixed";helper.style.opacity="0";helper.style.pointerEvents="none";
-      document.body.appendChild(helper);helper.focus();helper.select();
-      if(!document.execCommand("copy"))throw new Error("copy command failed");
-      helper.remove();
-    }
-    nameInput.blur();
-    const selection=window.getSelection();
-    if(selection)selection.removeAllRanges();
+  const text=cardCopyLabel({game:nameInput.value,year:games[Number(nameInput.dataset.i)]?.year});
+  nameInput.blur();
+  if(!await copyLibraryTitle(text))return false;
+  if(tbody.contains(row)){
     selectEntryRow(row);
     triggerRowShine(row);
-    toastMsg(`«${text}» скопировано.`,"info");
-    return true;
-  }catch(err){
-    nameInput.blur();
-    const selection=window.getSelection();
-    if(selection)selection.removeAllRanges();
-    console.warn("Не удалось скопировать название записи:",err);
-    return false;
   }
+  return true;
 }
 
 tbody.addEventListener("click",async e=>{
@@ -1354,6 +1339,8 @@ tbody.addEventListener("click",async e=>{
   if(!e.target.closest("td.title") || e.target.closest("button,select,textarea,a"))return;
   e.preventDefault();
   e.stopPropagation();
+  // A read-only title prevents the usual mousedown focus transfer.
+  if(document.activeElement===search)search.blur();
   await copyEntryNameFromRow(row);
 });
 
@@ -1724,3 +1711,21 @@ $('searchClear').addEventListener('click',()=>{
   search.focus({preventScroll:true});
 });
 
+
+function handleTableSelectionKey(event){
+  const copy=event.ctrlKey&&event.code==="KeyC";
+  const clear=!event.ctrlKey&&event.key==="Escape";
+  if((!copy&&!clear)||event.defaultPrevented||event.repeat||event.shiftKey||event.metaKey||event.altKey)return;
+  if(event.target.isContentEditable||event.target.closest?.('input,textarea,select,[contenteditable],[role="textbox"]'))return;
+  if(cardContextMenu||posterOpenMenu||hasOpenPosterShortcutDialog()||document.querySelector('dialog[open],.modal-backdrop.show,.kinoteka-native-dialog-layer,[role="menu"]:not([hidden])'))return;
+  if(kinotekaViewMode==="cards")return;
+  const selected=tbody.querySelector('tr[data-selected="1"]');
+  if(!selected||!selected.getClientRects().length)return;
+  event.preventDefault();
+  event.stopPropagation();
+  if(clear){
+    selectEntryRow(null);
+    if(selected.contains(document.activeElement))document.activeElement.blur();
+  }else void copyEntryNameFromRow(selected);
+}
+document.addEventListener("keydown",handleTableSelectionKey,true);
