@@ -86,27 +86,28 @@
 
   async function copyText(text) {
     const value = String(text ?? '');
-    if (navigator.clipboard?.writeText) {
-      try {
+    try {
+      if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(value);
         return true;
-      } catch {}
-    }
+      }
+    } catch {}
+    const previous = document.activeElement;
+    const helper = document.createElement('textarea');
     try {
-      const helper = document.createElement('textarea');
       helper.value = value;
-      helper.setAttribute('readonly', '');
-      helper.style.position = 'fixed';
-      helper.style.opacity = '0';
-      helper.style.pointerEvents = 'none';
-      document.body.appendChild(helper);
-      helper.focus();
+      helper.readOnly = true;
+      helper.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+      (document.querySelector('dialog[open]') || document.body).appendChild(helper);
+      helper.focus({preventScroll:true});
       helper.select();
       const copied = document.execCommand('copy');
-      helper.remove();
       return copied === true;
     } catch {
       return false;
+    } finally {
+      helper.remove();
+      if (previous?.isConnected && document.activeElement === document.body) previous.focus({preventScroll:true});
     }
   }
 

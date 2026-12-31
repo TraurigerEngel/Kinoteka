@@ -774,15 +774,7 @@ function cardCopyLabel(entry){
   return /^\d{4}$/.test(year)?`${name} (${year})`:name;
 }
 async function copyCardNameYear(entry){
-  const label=cardCopyLabel(entry);
-  if(!label)return false;
-  try{
-    if(typeof window.kinotekaRuntime?.copyText!=='function')throw new Error('Буфер обмена недоступен');
-    const copied=await window.kinotekaRuntime.copyText(label);
-    if(copied!==true)throw new Error('Не удалось скопировать');
-    toastMsg(`«${label}» скопировано.`, 'success');
-    return true;
-  }catch(error){toastMsg('Не удалось скопировать название и год.', 'error');return false;}
+  return copyLibraryTitle(cardCopyLabel(entry));
 }
 async function moveCardToTrash(entryId){
   if(cardContextBusy)return false;
@@ -855,30 +847,6 @@ function openCardContextMenu(card,x,y){
   });
   menu.querySelector('button')?.focus({preventScroll:true});
 }
-function handleSelectedCardCopyShortcut(event){
-  if(event.defaultPrevented||event.repeat||!event.ctrlKey||event.metaKey||event.altKey||event.shiftKey||event.code!=='KeyC')return;
-  if(kinotekaViewMode!=='cards'||kinotekaCardGrid?.hidden||isEditablePosterShortcutTarget(event.target)||hasOpenPosterShortcutDialog()||cardContextMenu)return;
-  const selected=kinotekaCardGrid?.querySelector('.kinoteka-film-card.is-selected');
-  const entry=selected&&cardEntryById(Number(selected.dataset.entryId));
-  if(!entry)return;
-  event.preventDefault();event.stopPropagation();
-  void copyCardNameYear(entry);
-}
-// Hotfix 37 — Esc deselects the card, unless a dialog or a card menu
-// should consume Escape first. This never changes the underlying collection.
-function handleSelectedCardEscapeShortcut(event){
-  if(event.key!=='Escape'||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey)return;
-  if(kinotekaViewMode!=='cards'||!kinotekaCardGrid||kinotekaCardGrid.hidden)return;
-  // Preserve normal Escape behavior in search, text entry and open dialogs.
-  if(isEditablePosterShortcutTarget(event.target)||hasOpenPosterShortcutDialog()||cardContextMenu||posterOpenMenu)return;
-  const selected=kinotekaCardGrid.querySelector('.kinoteka-film-card.is-selected');
-  if(!selected)return;
-  selected.classList.remove('is-selected');
-  // A focus-within highlight should not remain after Esc deselects the card.
-  if(selected.contains(document.activeElement))document.activeElement?.blur?.();
-  event.preventDefault();
-  event.stopPropagation();
-}
 if(kinotekaCardGrid){
   // Select/highlight a card without modifying records or the current pagination.
   kinotekaCardGrid.addEventListener('click',event=>{
@@ -888,8 +856,6 @@ if(kinotekaCardGrid){
     card.classList.add('is-selected');
   });
   document.addEventListener('keydown',handleSelectedCardPasteShortcut,true);
-  document.addEventListener('keydown',handleSelectedCardCopyShortcut,true);
-  document.addEventListener('keydown',handleSelectedCardEscapeShortcut,true);
   kinotekaCardGrid.addEventListener('contextmenu',event=>{
     const card=event.target.closest('.kinoteka-film-card');
     if(!card)return;
@@ -1314,38 +1280,31 @@ function selectEntryRow(row){
   if(row)row.dataset.selected="1";
 }
 
+async function copyLibraryTitle(text){
+  try{
+    if(!text)throw new Error("Missing title");
+    const copied=await window.kinotekaRuntime.copyText(text);
+    if(copied!==true)throw new Error("Clipboard unavailable");
+  }catch{
+    toastMsg("Не удалось скопировать в буфер обмена","error");
+    return false;
+  }
+  toastMsg(`«${text}» скопировано`,"success");
+  return true;
+}
+
 async function copyEntryNameFromRow(row){
   if(!row || !tbody.contains(row))return false;
   const nameInput=row.querySelector(".entry-name");
   if(!nameInput)return false;
-  const yearCell=row.querySelector(".media-year-cell"); const y=yearCell?.textContent?.trim(); const text=`${String(nameInput.value||"")}${y&&y!=="—"?` ${y}`:""}`;
-  try{
-    if(typeof window.kinotekaRuntime?.copyText === "function") {
-      const copied=await window.kinotekaRuntime.copyText(text);
-      if(copied!==true)throw new Error("clipboard write failed");
-    } else if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
-    else {
-      const helper=document.createElement("textarea");
-      helper.value=text;helper.setAttribute("readonly","");
-      helper.style.position="fixed";helper.style.opacity="0";helper.style.pointerEvents="none";
-      document.body.appendChild(helper);helper.focus();helper.select();
-      if(!document.execCommand("copy"))throw new Error("copy command failed");
-      helper.remove();
-    }
-    nameInput.blur();
-    const selection=window.getSelection();
-    if(selection)selection.removeAllRanges();
+  const text=cardCopyLabel({game:nameInput.value,year:games[Number(nameInput.dataset.i)]?.year});
+  nameInput.blur();
+  if(!await copyLibraryTitle(text))return false;
+  if(tbody.contains(row)){
     selectEntryRow(row);
     triggerRowShine(row);
-    toastMsg(`«${text}» скопировано.`,"info");
-    return true;
-  }catch(err){
-    nameInput.blur();
-    const selection=window.getSelection();
-    if(selection)selection.removeAllRanges();
-    console.warn("Не удалось скопировать название записи:",err);
-    return false;
   }
+  return true;
 }
 
 tbody.addEventListener("click",async e=>{
@@ -1724,3 +1683,23 @@ $('searchClear').addEventListener('click',()=>{
   search.focus({preventScroll:true});
 });
 
+
+function handleLibrarySelectionKey(event){
+  const copy=event.ctrlKey&&event.code==="KeyC";
+  const clear=!event.ctrlKey&&event.key==="Escape";
+  if((!copy&&!clear)||event.defaultPrevented||event.repeat||event.shiftKey||event.metaKey||event.altKey)return;
+  if(event.target.isContentEditable||event.target.closest?.('input,textarea,select,[contenteditable],[role="textbox"]'))return;
+  if(cardContextMenu||posterOpenMenu||hasOpenPosterShortcutDialog()||document.querySelector('dialog[open],.modal-backdrop.show,.kinoteka-native-dialog-layer,[role="menu"]:not([hidden])'))return;
+  const cards=kinotekaViewMode==="cards";
+  const selected=cards?kinotekaCardGrid?.querySelector(".kinoteka-film-card.is-selected"):tbody.querySelector('tr[data-selected="1"]');
+  if(!selected||!selected.getClientRects().length)return;
+  event.preventDefault();
+  event.stopPropagation();
+  if(clear){
+    if(cards)selected.classList.remove("is-selected");
+    else selectEntryRow(null);
+    if(selected.contains(document.activeElement))document.activeElement.blur();
+  }else if(cards)void copyCardNameYear(cardEntryById(Number(selected.dataset.entryId)));
+  else void copyEntryNameFromRow(selected);
+}
+document.addEventListener("keydown",handleLibrarySelectionKey,true);
